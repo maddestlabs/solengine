@@ -1,0 +1,410 @@
+{
+  "klondike_draw_1": {
+    "name": "Klondike (1 Carte)",
+    "description": "Le grand classique. Empilez en ordre décroissant et couleurs alternées ; pioche 1 carte."
+  },
+  "klondike_draw_3": {
+    "name": "Klondike (3 Cartes)",
+    "description": "Format tournoi. Cartes retournées par paquets de trois avec recyclage illimité."
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Jeu ouvert de pure tactique avec 4 cellules libres ; presque chaque donne est gagnable."
+  },
+  "spider_1_suit": {
+    "name": "Spider (1 Couleur)",
+    "description": "Spider accessible. Toutes les cartes sont Pique ; formez des suites du Roi à l'As."
+  },
+  "spider_2_suits": {
+    "name": "Spider (2 Couleurs)",
+    "description": "Défi équilibré avec Pique et Cœur sur deux paquets."
+  },
+  "spider_4_suits": {
+    "name": "Spider (4 Couleurs)",
+    "description": "Le véritable Spider complet avec les quatre couleurs sur deux paquets."
+  },
+  "golf": {
+    "name": "Golf",
+    "description": "Videz les 7 colonnes en jouant des cartes de rang ±1 sur la défausse."
+  },
+  "tripeaks": {
+    "name": "TriPeaks",
+    "description": "Dégagez trois sommets en enchaînant des cartes de rang ±1 (Roi boucle sur As)."
+  },
+  "pyramid": {
+    "name": "Pyramide",
+    "description": "Associez deux cartes libres totalisant 13 ; les Rois se retirent seuls."
+  },
+  "yukon": {
+    "name": "Yukon",
+    "description": "Déplacez n'importe quel groupe face visible ; construisez en couleurs alternées."
+  },
+  "canfield": {
+    "name": "Canfield",
+    "description": "Classique de casino avec réserve de 13 cartes et fondations circulaires."
+  },
+  "forty_thieves": {
+    "name": "Les Quarante Voleurs",
+    "description": "Patience stratégique à deux paquets ; construisez à la couleur carte par carte."
+  },
+  "bakers_dozen": {
+    "name": "Douzaine du Boulanger",
+    "description": "13 colonnes ouvertes avec les Rois au fond ; descendez sans contrainte de couleur."
+  },
+  "aces_up": {
+    "name": "Les As en Haut",
+    "description": "Défaussez les cartes plus faibles de même couleur pour ne garder que les quatre As."
+  },
+  "accordion": {
+    "name": "Accordéon",
+    "description": "Compressez tout le paquet en une seule pile en empilant à 1 ou 3 cartes."
+  },
+  "clock": {
+    "name": "L'Horloge",
+    "description": "Placez chaque carte à son heure avant de découvrir les quatre Rois."
+  },
+  "scorpion": {
+    "name": "Scorpion",
+    "description": "Proche du Spider avec déplacement de groupes libres ; formez des suites à la couleur."
+  },
+  "black_hole": {
+    "name": "Trou Noir",
+    "description": "Videz 17 éventails vers l'As de Pique en jouant ±1 en rang."
+  },
+  "scoundrel": {
+    "name": "Scoundrel",
+    "description": "Solitaire donjon à 44 cartes. Piques et Trèfles sont des monstres, Carreaux des armes, Cœurs des potions. Survivez au paquet !"
+  },
+  "bakers_game": {
+    "name": "Jeu du Boulanger",
+    "description": "L'ancêtre historique de FreeCell. Empilage strict à la même enseigne ; pure stratégie."
+  },
+  "beleaguered_castle": {
+    "name": "Château Assiégé",
+    "description": "Classique victorien ouvert. Les 4 As démarrent en fondations ; 8 colonnes de 6 cartes face visible ; empilez en descendant sans souci de couleur."
+  },
+  "eight_off": {
+    "name": "Huit Libres",
+    "description": "8 cellules libres (4 pré-remplies). Empilez en ordre décroissant de même enseigne ; seuls les Rois comblent les colonnes vides."
+  },
+  "calculation": {
+    "name": "Calcul",
+    "description": "Classique de pure logique. Montez 4 fondations sans couleur par pas de +1, +2, +3 et +4 jusqu'aux Rois via 4 défausses."
+  },
+  "double_klondike": {
+    "name": "Double Klondike",
+    "description": "Klondike à deux paquets avec 9 colonnes échelonnées et 8 fondations. Couleurs alternées ; Rois seuls sur vide ; pioche 3 illimitée."
+  },
+  "seahaven_towers": {
+    "name": "Tours de Seahaven",
+    "description": "10 colonnes de 5 cartes et 4 cellules libres (2 occupées). Empilez à la même enseigne ; seuls les Rois sur les cases vides."
+  },
+  "russian_solitaire": {
+    "name": "Solitaire Russe",
+    "description": "Variante exigeante du Yukon. Toute pile visible se déplace, mais le tableau s'empile strictement à la même enseigne."
+  },
+  "memory": {
+    "name": "Mémoire",
+    "description": "Jeu de mémoire à 24 cartes (du 9 à l'As, 12 paires) sur grille 8×3. Retournez les paires de même rang."
+  },
+  "klondike_vegas": {
+    "name": "Klondike (Vegas)",
+    "description": "Klondike façon casino de Las Vegas. Achetez la donne 52 $, gagnez 5 $ par carte en fondation ; 1 seul passage (pioche 1)."
+  },
+  "poker_squares": {
+    "name": "Carrés de Poker",
+    "description": "Casse-tête 5×5 classique. Placez 25 cartes pour former 10 mains de poker (5 lignes + 5 colonnes) ; atteignez 100+ points."
+  },
+  "spiderette": {
+    "name": "Spiderette",
+    "description": "Spider compact à 1 jeu sur 7 colonnes façon Klondike. Formez des suites descendantes de même enseigne du Roi à l'As."
+  },
+  "clock_patience": {
+    "name": "L'Horloge",
+    "description": "Classique radial à 12 heures. Glissez chaque carte sous son heure (A=1..D=12, R=centre) avant de révéler le 4e Roi."
+  },
+  "flower_garden": {
+    "name": "Jardin de Fleurs",
+    "description": "Classique victorien. 6 massifs de 6 cartes et un Bouquet ouvert de 16 cartes toutes jouables à tout moment."
+  },
+  "la_belle_lucie": {
+    "name": "La Belle Lucie",
+    "description": "18 éventails de cartes. Empilez en ordre décroissant de même enseigne ; seule la carte supérieure bouge ; les vides restent vides."
+  },
+  "crescent": {
+    "name": "La Demi-Lune",
+    "description": "16 piles ouvertes de 6 cartes entourent 4 fondations montantes et 4 descendantes. Empilez ±1 à l'enseigne (R↔A) ; jusqu'à 3 rotations."
+  },
+  "gaps": {
+    "name": "Écarts (Montana)",
+    "description": "Casse-tête 4×13 classique. Glissez les cartes dans les espaces pour former des lignes du 2 au Roi par enseigne ; 2 redistributions."
+  },
+  "monte_carlo": {
+    "name": "Monte-Carlo",
+    "description": "Grille 5×5 de paires. Éliminez les paires adjacentes (même en diagonale) de même rang ; cliquez le talon pour compacter."
+  },
+  "penguin": {
+    "name": "Pingouin",
+    "description": "Classique ouvert de David Parlett. 7 cellules libres, rang de base dynamique et suites cycliques de même enseigne."
+  },
+  "bisley": {
+    "name": "Bisley",
+    "description": "Classique anglais à double fondation. 4 As montent et 4 Rois descendent par enseigne jusqu'à se rejoindre sur 13 colonnes."
+  },
+  "cruel": {
+    "name": "Cruel",
+    "description": "Casse-tête ouvert avec 4 As en place, 12 piles de 4, empilage par enseigne et redistributions illimitées sans mélange par 4."
+  },
+  "easthaven": {
+    "name": "Easthaven",
+    "description": "Mécanique de Klondike avec donnes de Spider. Cliquez le talon pour distribuer 1 carte sur chacune des 7 colonnes."
+  },
+  "osmosis": {
+    "name": "Osmose",
+    "description": "La fondation supérieure accepte toute carte de son enseigne ; chaque ligne inférieure n'accepte que les rangs déjà présents au-dessus. Pioche 3."
+  },
+  "giza": {
+    "name": "Gizeh",
+    "description": "Variante ouverte de Pyramide. Les 24 cartes de réserve sont visibles en 8 colonnes de 3 ; appariez les cartes totalisant 13."
+  },
+  "wasp": {
+    "name": "Guêpe",
+    "description": "Variante détendue du Scorpion. Empilez à l'enseigne ; toute pile visible se déplace ; n'importe quelle carte comble les vides."
+  },
+  "alaska": {
+    "name": "Alaska",
+    "description": "Variante du Yukon. Empilez en montant ou descendant à la même enseigne ; toute pile visible bouge ; Rois seuls sur vide."
+  },
+  "bowling_solitaire": {
+    "name": "Solitaire Bowling",
+    "description": "Classique en 10 frames de Sid Sackson. Choisissez 1 à 3 quilles adjacentes dont la somme mod 10 égale votre carte Boule. Visez 100+ !"
+  },
+  "miss_milligan": {
+    "name": "Miss Milligan",
+    "description": "Classique à 2 paquets avec poche temporaire. 8 colonnes ouvertes ; une fois le talon vide, la poche se déverrouille."
+  },
+  "black_hole_infinite": {
+    "name": "Trou Noir Infini",
+    "description": "Trou Noir génératif par graine avec orbites, spirales et cascades uniques de 51 cartes ouvertes. Nettoyez tout à ±1 rang."
+  },
+  "card_mahjong_infinite": {
+    "name": "Mahjong Cartes Infini",
+    "description": "Mahjong de cartes 3D génératif par graine. Associez les paires libres de même rang du sommet vers la base."
+  },
+  "tri_peaks_infinite": {
+    "name": "TriPeaks Infini",
+    "description": "TriPeaks génératif par graine avec sommets, vallées et vagues uniques. Jouez les cartes libres à ±1 rang (R↔A)."
+  },
+  "aces_and_kings": {
+    "name": "As et Rois",
+    "description": "Jeu tactique à deux paquets. Montez 4 fondations (A→R) et descendez 4 (R→A) sans couleur, avec deux réserves de 13 cartes."
+  },
+  "free_table": {
+    "name": "Table Libre",
+    "description": "Bac à sable pur pour amateurs de cartes. Créez jusqu'à 5 paquets et jokers, déplacez, retournez, mélangez et disposez librement."
+  },
+  "solitaire_forge": {
+    "name": "Forge de Solitaires",
+    "description": "Générateur procédural synthétisant plateau et règles uniques à chaque graine, avec solvabilité garantie à 100 %."
+  },
+  "double_easthaven": {
+    "name": "Double Easthaven",
+    "description": "Easthaven à deux paquets (Gitan). 8 colonnes de 3 cartes ; couleurs alternées ; toute carte sur vide ; le talon distribue partout."
+  },
+  "elevens": {
+    "name": "Onze",
+    "description": "Casse-tête 3×3. Associez les paires totalisant 11 (A+10..5+6) ou éliminez le trio royal V-D-R réuni."
+  },
+  "forty_and_eight": {
+    "name": "Quarante et Huit",
+    "description": "Cousin des Quarante Voleurs à 8 colonnes de 5 cartes et 1 redistribution. Empilez à l'enseigne carte par carte ; toute carte sur vide."
+  },
+  "intelligence": {
+    "name": "Intelligence",
+    "description": "18 éventails de 3 cartes à deux paquets. Empilez en montant ou descendant par enseigne ; les vides se remplissent de 3 cartes ; 2 redistributions."
+  },
+  "mrs_mop": {
+    "name": "Mme Mop",
+    "description": "Spider ouvert à 2 paquets de Charles Jewell. Les 104 cartes sont face visible en 13 colonnes de 8, sans talon."
+  },
+  "simple_simon": {
+    "name": "Simple Simon",
+    "description": "Spider ouvert à 1 paquet sans talon. Les 52 cartes sont distribuées face visible en 10 colonnes."
+  },
+  "thieves_of_egypt": {
+    "name": "Voleurs d'Égypte",
+    "description": "Hybride à 2 paquets en pyramide de 10 colonnes. Couleurs alternées ; Rois seuls sur vide ; pioche 1 avec 1 redistribution."
+  },
+  "will_o_the_wisp": {
+    "name": "Feu Follet",
+    "description": "Spider compact à 1 paquet sur 7 colonnes de 3 cartes ; distribuez par rangées de 7 depuis le talon de 31 cartes."
+  },
+  "fourteens": {
+    "name": "Quatorze",
+    "description": "Casse-tête ouvert sur 12 colonnes. Éliminez les paires supérieures totalisant 14 (R+A, D+2, V+3, 10+4, 9+5, 8+6, 7+7)."
+  },
+  "napoleons_tomb": {
+    "name": "Tombeau de Napoléon",
+    "description": "Classique radial à 1 paquet. Descendez le Tombeau central de 6 à As (en boucle) et montez les 4 coins de 7 à Roi via 4 cellules."
+  },
+  "thirteens": {
+    "name": "Treize",
+    "description": "Addition simple 5×2. Associez les cartes totalisant 13 ou cliquez les Rois seuls pour les retirer."
+  },
+  "windmill": {
+    "name": "Moulin à Vent",
+    "description": "Classique à 2 paquets. Montez le moyeu central jusqu'à 52 cartes (R→A) et descendez les 4 coins du Roi à l'As depuis 8 ailes."
+  },
+  "sir_tommy": {
+    "name": "Sir Tommy",
+    "description": "Le plus ancien solitaire documenté (1870). Montez 4 fondations d'As à Roi sans couleur en triant sur 4 défausses libres."
+  },
+  "sultan": {
+    "name": "Sultan",
+    "description": "Le Roi de Cœur trône au centre ; entourez-le de 8 Dames en montant les autres Rois et l'As de Cœur par enseigne (2 redistributions)."
+  },
+  "terrace": {
+    "name": "Terrasse",
+    "description": "4 fondations cycliques sur rang de base, réserve Terrasse de 11 cartes et 6 colonnes alternées (sans redistribution)."
+  },
+  "algerian": {
+    "name": "Algérien",
+    "description": "Patience classique à 2 paquets (1905). 4 fondations montent et 4 descendent par enseigne ; 8 piles ±1 par enseigne et 6 réserves."
+  },
+  "alhambra": {
+    "name": "Alhambra",
+    "description": "Deux paquets : 4 As montent et 4 Rois descendent par enseigne depuis 8 réserves de 4 cartes et la défausse (±1 cyclique ; 2 redistributions)."
+  },
+  "cribbage_squares": {
+    "name": "Carrés de Cribbage",
+    "description": "Casse-tête 4×4 classique. Placez 16 cartes, retournez la 17e carte de départ et marquez 61+ points sur les 8 mains."
+  },
+  "streets_and_alleys": {
+    "name": "Rues et Ruelles",
+    "description": "Château Assiégé avec les As mélangés dans le tableau. Dégagez les As pour monter les fondations par enseigne."
+  },
+  "josephine": {
+    "name": "Joséphine",
+    "description": "Identique aux Quarante Voleurs, mais permet de déplacer ensemble des suites ordonnées de même enseigne."
+  },
+  "king_albert": {
+    "name": "Roi Albert",
+    "description": "Klondike ouvert à 1 paquet sur 9 colonnes plus une réserve belge de 7 cartes ; mouvements simples ; toute carte sur vide."
+  },
+  "perpetual_motion": {
+    "name": "Mouvement Perpétuel",
+    "description": "Distribuez 4 cartes et empilez les rangs identiques vers la gauche. Quatre cartes égales disparaissent ; redistributions illimitées."
+  },
+  "relaxed_pyramid": {
+    "name": "Pyramide Détente",
+    "description": "Variante indulgente de Pyramide. Gagnez dès que les 28 cartes de la pyramide sont retirées, avec redistributions illimitées."
+  },
+  "saratoga_canfield": {
+    "name": "Canfield de Saratoga",
+    "description": "Règles originales du casino de Saratoga (1890). Mise de 52 $, 5 $ par carte en fondation ; 1 seul passage (pioche 3)."
+  },
+  "shamrocks": {
+    "name": "Trèfles",
+    "description": "18 éventails ouverts (max 3 cartes). Empilez en montant ou descendant sans couleur ; les vides restent vides."
+  },
+  "tuts_tomb": {
+    "name": "Tombeau de Toutânkhamon",
+    "description": "Le Roi de Pique couronne la Pyramide ; piochez 3 cartes avec redistributions illimitées et éliminez les paires totalisant 13."
+  },
+  "fifty_two_card_pickup": {
+    "name": "Ramasse 52",
+    "description": "La célèbre farce d'enfance numérisée : les 52 cartes s'éparpillent sur le tapis et doivent être ramassées une à une."
+  },
+  "agnes_sorel": {
+    "name": "Agnès Sorel",
+    "description": "Triangle ouvert de 7 colonnes à rang de base aléatoire. Empilez de même couleur (A→R) ; vides non comblés ; sans redistribution."
+  },
+  "ali_baba": {
+    "name": "Ali Baba",
+    "description": "Quarante Voleurs à 1 paquet sur 10 colonnes de 4. Déplacez les suites de même enseigne ; toute carte sur vide ; pioche 1 sans redistribution."
+  },
+  "all_in_a_row": {
+    "name": "Tous en Rang",
+    "description": "Golf ouvert sans talon (13 colonnes de 4 visibles). Commencez par toute carte libre et videz le plateau à ±1 (R↔A)."
+  },
+  "buffalo_bill": {
+    "name": "Buffalo Bill",
+    "description": "Patience ouverte à 2 paquets de David Parlett : 26 éventails de 4 et 8 cellules de réserve. 4 fondations montent et 4 descendent par enseigne."
+  },
+  "canister": {
+    "name": "Canister",
+    "description": "Patience ouverte à 1 paquet sur 8 colonnes sans talon. Empilez en descendant sans souci de couleur par suites ordonnées."
+  },
+  "demons_and_thieves": {
+    "name": "Démons et Voleurs",
+    "description": "Hybride à 2 paquets de Canfield et Quarante Voleurs : 8 fondations cycliques, réserve de 13 cartes, 4 colonnes alternées et 5 par enseigne."
+  },
+  "eight_by_eight": {
+    "name": "Huit par Huit",
+    "description": "Tableau ouvert 8×8 à deux paquets (descendant sans couleur) et pioche dégressive : 3 cartes, puis 2, puis 1."
+  },
+  "four_leaf_clovers": {
+    "name": "Trèfles à Quatre Feuilles",
+    "description": "13 piles ouvertes de 4 cartes et 1 fondation continue d'As à Roi quatre fois. Tableau ±1 cyclique sans couleur."
+  },
+  "new_york": {
+    "name": "New York",
+    "description": "Stratégie à 2 paquets avec 3 défausses au choix. Fondations cycliques par enseigne ; 8 colonnes alternées ; sans redistribution."
+  },
+  "nines": {
+    "name": "Neuf",
+    "description": "Solitaire d'addition 3×3. Éliminez les paires totalisant 9, les 9 seuls et les quatuors 10-V-D-R ; les vides se remplissent du talon."
+  },
+  "rainbow": {
+    "name": "Arc-en-Ciel",
+    "description": "Cousin accessible de Canfield. Empilez le tableau en descendant sans souci de couleur ; pioche 1 sans redistribution."
+  },
+  "somerset": {
+    "name": "Somerset",
+    "description": "Klondike ouvert à 1 paquet sur 10 colonnes sans talon. Alternez les couleurs carte par carte ; toute carte sur vide."
+  },
+  "spiderette_one_suit": {
+    "name": "Spiderette (1 Couleur)",
+    "description": "Spiderette détente à 1 couleur : les 52 cartes sont des Piques sur 7 colonnes. Formez 4 suites complètes du Roi à l'As."
+  },
+  "squadron": {
+    "name": "Escadron",
+    "description": "Quarante Voleurs accessible avec 3 cellules de réserve et 10 colonnes de 4. Empilez à l'enseigne carte par carte ; pioche 1 sans redistribution."
+  },
+  "st_helena": {
+    "name": "Sainte-Hélène",
+    "description": "4 Rois descendent et 4 As montent par enseigne entourés de 12 piles ouvertes (±1 sans couleur ni boucle). 2 redistributions sans mélange."
+  },
+  "triple_freecell": {
+    "name": "Triple FreeCell",
+    "description": "Grand FreeCell à trois paquets (156 cartes) : 10 cellules libres, 12 fondations et 13 colonnes ouvertes de 12 cartes."
+  },
+  "triple_klondike": {
+    "name": "Triple Klondike",
+    "description": "Klondike à trois paquets (156 cartes) en triangle de 13 colonnes, 12 fondations, Rois seuls sur vide et pioche 1 illimitée."
+  },
+  "variegated_canfield": {
+    "name": "Canfield Panaché",
+    "description": "Canfield à deux paquets avec les 8 As en place, réserve de 13 cartes et 5 colonnes alternées. Pioche 3, 2 redistributions."
+  },
+  "auld_lang_syne": {
+    "name": "Auld Lang Syne",
+    "description": "Curiosité victorienne : 4 As pré-placés montent sans couleur ; aucun empilage sur tableau ; distribuez 4 cartes à la fois."
+  },
+  "spiderette_two_suits": {
+    "name": "Spiderette (2 Couleurs)",
+    "description": "Spiderette équilibré à deux couleurs (Pique et Cœur) sur 7 colonnes. Formez 4 suites complètes du Roi à l'As."
+  },
+  "archway": {
+    "name": "Arche",
+    "description": "Patience ouverte à 2 paquets de David Parlett. 4 As montent et 4 Rois descendent par enseigne depuis 4 colonnes et 13 réserves."
+  },
+  "backbone": {
+    "name": "Colonne Vertébrale",
+    "description": "Deux paquets avec deux colonnes inclinées verrouillées par une carte Chapeau. Retirez le Chapeau d'abord et empilez les 8 côtes par enseigne."
+  },
+  "tri_peaks": {
+    "name": "TriPeaks",
+    "description": "Élimination rapide de sommets. Empilez à ±1 rang sur la base ; le bouclage Roi-As est autorisé."
+  }
+}

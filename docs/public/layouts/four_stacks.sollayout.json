@@ -1,0 +1,210 @@
+{
+  "spec": "card-layout/1",
+  "name": "Four Stacks",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.0,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.0,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.0,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.0,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.0,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.0,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.0,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.0,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.0,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.0,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "four_stacks",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGb3VyIFN0YWNrcyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjEzLCJ5IjowLjAsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuMCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC4wLCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjAsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuMCwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjAsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC4wLCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuMCwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC4wLCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjowLjAsInoiOjM5LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (4x13 + 6 Empty)",
+          "desc": "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns."
+        }
+      ]
+    }
+  }
+}

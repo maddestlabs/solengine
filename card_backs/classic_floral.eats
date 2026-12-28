@@ -1,0 +1,395 @@
+# SolEngine Standalone Seeded Eatscript Card Back — Classic Floral
+# Seed-randomized historical botanical playing card backs spanning two iconic eras:
+#   0. Engraved Daisy Medallion (19th-century monochrome woodcut / scalloped ribbon border)
+#   1. Morris Botanical Tapestry (Arts & Crafts polychrome vine trellis, rosettes & palmettes)
+# Driven deterministically by the Low-Poly Seed using CardCanvas botanical primitives.
+
+sol.define_card_back({
+    id: "classic_floral",
+    name: "Classic Floral",
+    author: "Maddest Labs",
+    description: "Seed-randomized historical floral playing card backs alternating between monochrome engraved daisy medallions and William Morris botanical vine tapestries",
+    seeded: true
+})
+
+# Warm ivory paper grain + subtle outer bevel substrate shader
+def floral_paper_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    ax = abs(nx)
+    ay = abs(ny)
+    grain = (fbm(px * 0.24, py * 0.24) - 0.5) * 0.024
+    linen = (sin(px * 1.55) * sin(py * 1.55)) * 0.006
+
+    out_r = u0 + grain + linen
+    out_g = u1 + grain + linen
+    out_b = u2 + grain + linen
+
+    qx_o = ax - 0.94
+    qy_o = ay - 1.34
+    d_outer = hypot(max(qx_o, 0.0), max(qy_o, 0.0)) + min(max(qx_o, qy_o), 0.0) - 0.06
+    edge_shade = smoothstep(-0.026, 0.0, d_outer) * 0.10
+
+    out_r = clamp(out_r - edge_shade, 0.0, 1.0)
+    out_g = clamp(out_g - edge_shade, 0.0, 1.0)
+    out_b = clamp(out_b - edge_shade * 0.92, 0.0, 1.0)
+    return [out_r, out_g, out_b]
+
+def on_draw_card_back(ctx, w, h):
+    # Deterministic multi-channel hash from Low-Poly Seed
+    s1 = math.floor(abs(sin(seed * 12.9898 + 1.1) * 43758.5453))
+    s2 = math.floor(abs(sin(seed * 78.2330 + 2.3) * 24634.6345))
+    s3 = math.floor(abs(sin(seed * 37.7190 + 3.7) * 19381.2719))
+    s4 = math.floor(abs(sin(seed * 93.1370 + 4.5) * 31729.4183))
+
+    style_idx  = s1 % 2   # 0 = Engraved Daisy Medallion, 1 = Morris Botanical Tapestry
+    pal_idx    = s2 % 6   # 6 curated historical palettes per style
+    border_var = s3 % 2   # Border motif variation
+    center_var = s4 % 2   # Medallion flower count / arrangement variation
+
+    cx = w * 0.5
+    cy = h * 0.5
+
+    # Stage 1: Crisp warm ivory card stock base
+    ctx.apply_shader("floral_paper_shader", intensity=1.0, u0=0.980, u1=0.970, u2=0.952)
+
+    if (style_idx == 0):
+        # =====================================================================
+        # Style 0: 19th-Century Monochrome Engraved Daisy Medallion
+        # =====================================================================
+        ink = "#C41824"
+        tint = "#E5838A"
+        paper = "#FCF9F4"
+
+        if (pal_idx == 1):
+            # Royal Delft Blue
+            ink = "#1B468C"
+            tint = "#7E9EC9"
+        elif (pal_idx == 2):
+            # Parlor Botanical Green
+            ink = "#1D613D"
+            tint = "#7DB093"
+        elif (pal_idx == 3):
+            # Vintage Plum / Aubergine
+            ink = "#61246E"
+            tint = "#A87DB3"
+        elif (pal_idx == 4):
+            # Antique Sepia Engraving
+            ink = "#6B3A1E"
+            tint = "#B88F73"
+        elif (pal_idx == 5):
+            # Charcoal Etching
+            ink = "#252930"
+            tint = "#8A909B"
+
+        pad = w * 0.062
+        fw = w - pad * 2.0
+        fh = h - pad * 2.0
+        bw = w * 0.088
+
+        # 1. Outer double frame
+        ctx.stroke_rounded_rect(pad, pad, fw, fh, w * 0.028, ink, w * 0.0065)
+        ctx.stroke_rounded_rect(pad + w * 0.011, pad + w * 0.011, fw - w * 0.022, fh - w * 0.022, w * 0.020, ink, w * 0.0032)
+
+        # 2. Undulating scalloped ribbon border along all 4 sides
+        wx = pad + bw * 0.62
+        wy = pad + bw * 0.62
+        ww = fw - bw * 1.24
+        wh = fh - bw * 1.24
+        wave_style = "ribbon"
+        if (border_var == 1):
+            wave_style = "lace"
+        ctx.draw_wave_border(
+            wx, wy, ww, wh,
+            amplitude=w * 0.022,
+            wavelength=w * 0.095,
+            band_width=w * 0.022,
+            color=paper,
+            stroke=ink,
+            bg=tint,
+            stroke_width=w * 0.0048,
+            style=wave_style
+        )
+
+        # 3. Clean inner field panel framed by crisp double hairline
+        ix = pad + bw * 1.18
+        iy = pad + bw * 1.18
+        iw = fw - bw * 2.36
+        ih = fh - bw * 2.36
+        ctx.fill_rect(ix, iy, iw, ih, paper)
+        ctx.stroke_rect(ix, iy, iw, ih, ink, w * 0.0045)
+        ctx.stroke_rect(ix + w * 0.010, iy + w * 0.010, iw - w * 0.020, ih - w * 0.020, ink, w * 0.0025)
+
+        # 4. Bold 4-Corner Square Cartouches with 6-Petal Rosettes
+        c_size = bw * 1.52
+        ctx.begin_symmetry(true, true)
+        ctx.fill_rect(pad + w * 0.014, pad + w * 0.014, c_size, c_size, ink)
+        ctx.stroke_rect(pad + w * 0.014, pad + w * 0.014, c_size, c_size, paper, w * 0.0040)
+        ctx.stroke_rect(pad + w * 0.010, pad + w * 0.010, c_size + w * 0.008, c_size + w * 0.008, ink, w * 0.0042)
+        ctx.draw_flower(
+            pad + w * 0.014 + c_size * 0.5,
+            pad + w * 0.014 + c_size * 0.5,
+            c_size * 0.40,
+            petals=6, style="rosette",
+            color=paper, stroke=ink, center=ink,
+            stroke_width=w * 0.0038
+        )
+        ctx.end_symmetry()
+
+        # 5. Top & Bottom Symmetrical Floral Sprays (curved vines, leaves, daisies & tulip crest)
+        ctx.begin_symmetry(true, true)
+        # Sweeping arched vine spraying from center-top toward corner
+        ctx.draw_vine(
+            from=[cx - w * 0.02, iy + h * 0.145],
+            cp1=[cx - w * 0.11, iy + h * 0.125],
+            cp2=[ix + w * 0.15, iy + h * 0.095],
+            to=[ix + w * 0.085, iy + h * 0.055],
+            width=w * 0.0075, taper=0.50,
+            color=ink, stroke=ink,
+            leaves=4, leaf_length=w * 0.044, leaf_width=w * 0.019,
+            leaf_style="lance", leaf_color=ink, leaf_side="both",
+            stroke_width=w * 0.0024
+        )
+        # Corner spray daisy
+        ctx.draw_flower(
+            ix + iw * 0.17, iy + ih * 0.10,
+            w * 0.068, petals=12, style="daisy",
+            color=paper, stroke=ink, center=ink,
+            stroke_width=w * 0.0034, angle=15.0
+        )
+        # Delicate secondary sprig leaf flanking the medallion
+        ctx.draw_leaf(
+            ix + iw * 0.09, iy + ih * 0.21,
+            w * 0.052, w * 0.022,
+            angle=-52.0, style="curved",
+            color=tint, stroke=ink, vein=ink, stroke_width=w * 0.0028
+        )
+        ctx.end_symmetry()
+
+        # Top & bottom centered tulip/fan bud crests
+        ctx.draw_flower(
+            cx, iy + ih * 0.085, w * 0.058, petals=5, style="palmette",
+            color=paper, stroke=ink, center=ink, stroke_width=w * 0.0034, angle=90.0
+        )
+        ctx.draw_flower(
+            cx, iy + ih * 0.915, w * 0.058, petals=5, style="palmette",
+            color=paper, stroke=ink, center=ink, stroke_width=w * 0.0034, angle=-90.0
+        )
+
+        # 6. Central Scalloped Lace Medallion & Radial Daisy Bouquet
+        med_r = w * 0.345
+        ctx.draw_scalloped_ring(
+            cx, cy, med_r,
+            lobes=28, amplitude=w * 0.016,
+            color=paper, stroke=ink, stroke_width=w * 0.0048, style="lace"
+        )
+        ctx.fill_circle(cx, cy, med_r * 0.915, tint)
+        ctx.stroke_circle(cx, cy, med_r * 0.915, ink, w * 0.0045)
+        ctx.fill_circle(cx, cy, med_r * 0.815, ink)
+        ctx.stroke_circle(cx, cy, med_r * 0.815, paper, w * 0.0038)
+
+        # Orbiting ring of 6 (or 8) crisp daisies inside the medallion
+        ring_n = 6
+        daisy_r = w * 0.088
+        orbit_r = med_r * 0.515
+        if (center_var == 1):
+            ring_n = 8
+            daisy_r = w * 0.072
+            orbit_r = med_r * 0.535
+
+        ctx.begin_radial_symmetry(ring_n, cx, cy, false)
+        ctx.draw_flower(
+            cx, cy - orbit_r, daisy_r,
+            petals=12, style="daisy",
+            color=paper, stroke=ink, center=ink,
+            stroke_width=w * 0.0034, angle=0.0
+        )
+        ctx.end_radial_symmetry()
+
+        # Central 6-petal rosette jewel
+        ctx.draw_flower(
+            cx, cy, med_r * 0.27,
+            petals=6, style="rosette",
+            color=paper, stroke=ink, center=ink,
+            stroke_width=w * 0.0040, angle=30.0
+        )
+
+    else:
+        # =====================================================================
+        # Style 1: William Morris / Arts & Crafts Polychrome Botanical Tapestry
+        # =====================================================================
+        ground  = "#0E2942"   # Deep Morris indigo navy
+        foliage = "#5FB37A"   # Fresh sage/mint leaf green
+        accent  = "#7EA84E"   # Olive/moss botanical accent
+        bloom   = "#F4FAF7"   # Crisp alabaster white blossom
+        ink     = "#091B2E"   # Deep outline ink
+
+        if (pal_idx == 1):
+            # Cotswold Forest Emerald, Mint & Cream
+            ground  = "#0F3224"
+            foliage = "#69BA82"
+            accent  = "#B5C965"
+            bloom   = "#F8F6EE"
+            ink     = "#081F16"
+        elif (pal_idx == 2):
+            # Tudor Burgundy, Dusty Rose & Ivory
+            ground  = "#3E111E"
+            foliage = "#C97A82"
+            accent  = "#D4A359"
+            bloom   = "#FAF4EB"
+            ink     = "#240810"
+        elif (pal_idx == 3):
+            # Midnight Charcoal, Antique Gold & Pearl
+            ground  = "#181D26"
+            foliage = "#C8A458"
+            accent  = "#7D9B76"
+            bloom   = "#F7F4EC"
+            ink     = "#0D1017"
+        elif (pal_idx == 4):
+            # Peacock Teal, Seafoam & Cream
+            ground  = "#0D343D"
+            foliage = "#5DB8AE"
+            accent  = "#B5C470"
+            bloom   = "#F5FAF8"
+            ink     = "#072026"
+        elif (pal_idx == 5):
+            # Arts & Crafts Espresso, Sage & Warm Cream
+            ground  = "#2B1D14"
+            foliage = "#76A873"
+            accent  = "#C98B4B"
+            bloom   = "#FAF3E6"
+            ink     = "#170F0A"
+
+        pad = w * 0.056
+        fw = w - pad * 2.0
+        fh = h - pad * 2.0
+
+        # 1. Deep navy/botanical collector panel inside crisp white card margin
+        ctx.fill_rounded_rect(pad, pad, fw, fh, w * 0.032, ground)
+
+        # 2. Repeating Rosette & Palmette Botanical Tile Border
+        strip_in = pad + w * 0.052
+        strip_w = fw - w * 0.104
+        strip_h = fh - w * 0.104
+
+        # Hairline rails framing the botanical border strip
+        ctx.stroke_rect(pad + w * 0.022, pad + w * 0.022, fw - w * 0.044, fh - w * 0.044, foliage, w * 0.0040)
+        ctx.stroke_rect(pad + w * 0.082, pad + w * 0.082, fw - w * 0.164, fh - w * 0.164, foliage, w * 0.0045)
+        ctx.stroke_rect(pad + w * 0.094, pad + w * 0.094, fw - w * 0.188, fh - w * 0.188, bloom, w * 0.0026)
+
+        motif_style = "rosette_fan"
+        if (border_var == 1):
+            motif_style = "leaf_chain"
+        ctx.repeat_border_motif(
+            strip_in, strip_in, strip_w, strip_h,
+            spacing=w * 0.070,
+            style=motif_style,
+            size=w * 0.024,
+            color=bloom,
+            stroke=ink,
+            accent=accent,
+            stroke_width=w * 0.0026
+        )
+
+        # Inner tapestry field bounds
+        ix = pad + w * 0.104
+        iy = pad + w * 0.104
+        iw = fw - w * 0.208
+        ih = fh - w * 0.208
+
+        # 3. 4-Way Symmetrical William Morris Vine Trellis & Foliage
+        ctx.begin_symmetry(true, true)
+
+        # Primary sweeping S-vine climbing from center toward upper-left corner
+        ctx.draw_vine(
+            from=[cx - w * 0.025, cy - h * 0.085],
+            cp1=[cx - w * 0.045, cy - h * 0.220],
+            cp2=[ix + iw * 0.34, iy + ih * 0.16],
+            to=[ix + iw * 0.10, iy + ih * 0.06],
+            width=w * 0.014, taper=0.52,
+            color=foliage, stroke=ink,
+            leaves=5, leaf_length=w * 0.062, leaf_width=w * 0.026,
+            leaf_style="serrated", leaf_color=foliage, leaf_side="both",
+            stroke_width=w * 0.0030
+        )
+
+        # Secondary graceful outer vine arching along the left side
+        ctx.draw_vine(
+            from=[cx - w * 0.16, cy - h * 0.02],
+            cp1=[ix + iw * 0.14, cy - h * 0.05],
+            cp2=[ix + iw * 0.07, iy + ih * 0.25],
+            to=[ix + iw * 0.24, iy + ih * 0.16],
+            width=w * 0.011, taper=0.48,
+            color=foliage, stroke=ink,
+            leaves=4, leaf_length=w * 0.052, leaf_width=w * 0.023,
+            leaf_style="curved", leaf_color=bloom, leaf_side="alternating",
+            stroke_width=w * 0.0028
+        )
+
+        # Corner stylized lotus / carnation palmette fan
+        ctx.draw_flower(
+            ix + iw * 0.14, iy + ih * 0.105,
+            w * 0.088, petals=5, style="palmette",
+            color=bloom, stroke=ink, center=foliage,
+            stroke_width=w * 0.0032, angle=-128.0
+        )
+
+        # Mid-upper accent bell / tulip blossom
+        ctx.draw_flower(
+            ix + iw * 0.23, iy + ih * 0.26,
+            w * 0.066, petals=5, style="tulip",
+            color=accent, stroke=ink, center=foliage,
+            stroke_width=w * 0.0032, angle=90.0
+        )
+
+        # Crisp white Morris rosettes nestled across the vine intersections
+        ctx.draw_flower(
+            ix + iw * 0.38, iy + ih * 0.095,
+            w * 0.044, petals=6, style="rosette",
+            color=bloom, stroke=ink, center=ground,
+            stroke_width=w * 0.0030
+        )
+        ctx.draw_flower(
+            ix + iw * 0.115, iy + ih * 0.365,
+            w * 0.042, petals=6, style="rosette",
+            color=bloom, stroke=ink, center=ground,
+            stroke_width=w * 0.0030
+        )
+        ctx.draw_flower(
+            cx - w * 0.165, cy - h * 0.165,
+            w * 0.046, petals=6, style="rosette",
+            color=bloom, stroke=ink, center=ground,
+            stroke_width=w * 0.0030
+        )
+        ctx.draw_flower(
+            cx - w * 0.095, cy - h * 0.265,
+            w * 0.036, petals=5, style="rosette",
+            color=bloom, stroke=ink, center=accent,
+            stroke_width=w * 0.0028
+        )
+        ctx.end_symmetry()
+
+        # Top/bottom & left/right cardinal blossoms along the symmetry axes
+        ctx.draw_flower(cx, iy + ih * 0.075, w * 0.042, petals=6, style="rosette", color=bloom, stroke=ink, center=ground, stroke_width=w * 0.0030)
+        ctx.draw_flower(cx, iy + ih * 0.925, w * 0.042, petals=6, style="rosette", color=bloom, stroke=ink, center=ground, stroke_width=w * 0.0030)
+        ctx.draw_flower(ix + iw * 0.105, cy, w * 0.046, petals=6, style="rosette", color=bloom, stroke=ink, center=ground, stroke_width=w * 0.0030)
+        ctx.draw_flower(ix + iw * 0.895, cy, w * 0.046, petals=6, style="rosette", color=bloom, stroke=ink, center=ground, stroke_width=w * 0.0030)
+
+        # 4. Crown of 8 (or 10) Alabaster Rosettes orbiting the Central Botanical Wheel
+        crown_n = 8
+        if (center_var == 1):
+            crown_n = 10
+        ctx.begin_radial_symmetry(crown_n, cx, cy, false)
+        ctx.draw_flower(
+            cx, cy - w * 0.215, w * 0.042,
+            petals=6, style="rosette",
+            color=bloom, stroke=ink, center=ground,
+            stroke_width=w * 0.0030
+        )
+        ctx.end_radial_symmetry()
+
+        # 5. Central Arts & Crafts 12-Petal Botanical Wheel Medallion
+        ctx.draw_flower(
+            cx, cy, w * 0.155,
+            petals=12, style="wheel",
+            color=foliage, stroke=ink, center=accent,
+            stroke_width=w * 0.0036
+        )

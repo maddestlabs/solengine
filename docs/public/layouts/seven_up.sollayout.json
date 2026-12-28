@@ -1,0 +1,815 @@
+{
+  "spec": "card-layout/1",
+  "name": "Seven Up",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -0.0,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -6.84,
+      "y": -1.48,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -5.7,
+      "y": -1.48,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -4.56,
+      "y": -1.48,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -3.42,
+      "y": -1.48,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -1.48,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -1.48,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.48,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -1.48,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -1.48,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.42,
+      "y": -1.48,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 4.56,
+      "y": -1.48,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 5.7,
+      "y": -1.48,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 6.84,
+      "y": -1.48,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.06,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.06,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.06,
+      "z": 35
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.06,
+      "z": 36
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.06,
+      "z": 37
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.06,
+      "z": 38
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.06,
+      "z": 39
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.06,
+      "z": 40
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.06,
+      "z": 41
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.06,
+      "z": 42
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.06,
+      "z": 43
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.06,
+      "z": 44
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.06,
+      "z": 45
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 1.6,
+      "z": 46
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 1.6,
+      "z": 47
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 1.6,
+      "z": 48
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 1.6,
+      "z": 49
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 1.6,
+      "z": 50
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 1.6,
+      "z": 51
+    },
+    {
+      "id": "z33",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.6,
+      "z": 52
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 1.6,
+      "z": 53
+    },
+    {
+      "id": "z35",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 1.6,
+      "z": 54
+    },
+    {
+      "id": "z36",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 1.6,
+      "z": 55
+    },
+    {
+      "id": "z37",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 1.6,
+      "z": 56
+    },
+    {
+      "id": "z38",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 1.6,
+      "z": 57
+    },
+    {
+      "id": "z39",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 1.6,
+      "z": 58
+    },
+    {
+      "id": "z40",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 3.14,
+      "z": 59
+    },
+    {
+      "id": "z41",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 3.14,
+      "z": 60
+    },
+    {
+      "id": "z42",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 3.14,
+      "z": 61
+    },
+    {
+      "id": "z43",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 3.14,
+      "z": 62
+    },
+    {
+      "id": "z44",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 3.14,
+      "z": 63
+    },
+    {
+      "id": "z45",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 3.14,
+      "z": 64
+    },
+    {
+      "id": "z46",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 3.14,
+      "z": 65
+    },
+    {
+      "id": "z47",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 3.14,
+      "z": 66
+    },
+    {
+      "id": "z48",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 3.14,
+      "z": 67
+    },
+    {
+      "id": "z49",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 3.14,
+      "z": 68
+    },
+    {
+      "id": "z50",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 3.14,
+      "z": 69
+    },
+    {
+      "id": "z51",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 3.14,
+      "z": 70
+    },
+    {
+      "id": "z52",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 3.14,
+      "z": 71
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "seven_up",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTZXZlbiBVcCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjAsInkiOi0zLjE0LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi44NCwieSI6LTEuNDgsInoiOjIwfSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjcsInkiOi0xLjQ4LCJ6IjoyMX0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6LTEuNDgsInoiOjIyfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjotMS40OCwieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOi0xLjQ4LCJ6IjoyNH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6LTEuNDgsInoiOjI1fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6LTEuNDgsInoiOjI2fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOi0xLjQ4LCJ6IjoyN30seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjotMS40OCwieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOi0xLjQ4LCJ6IjoyOX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC41NiwieSI6LTEuNDgsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjcsInkiOi0xLjQ4LCJ6IjozMX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6LTEuNDgsInoiOjMyfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi44NCwieSI6MC4wNiwieiI6MzN9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjcsInkiOjAuMDYsInoiOjM0fSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6MC4wNiwieiI6MzV9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjA2LCJ6IjozNn0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuMDYsInoiOjM3fSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC4wNiwieiI6Mzh9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC4wNiwieiI6Mzl9LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuMDYsInoiOjQwfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjowLjA2LCJ6Ijo0MX0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40MiwieSI6MC4wNiwieiI6NDJ9LHsiaWQiOiJ6MjQiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOjAuMDYsInoiOjQzfSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjcsInkiOjAuMDYsInoiOjQ0fSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2Ljg0LCJ5IjowLjA2LCJ6Ijo0NX0seyJpZCI6InoyNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuODQsInkiOjEuNiwieiI6NDZ9LHsiaWQiOiJ6MjgiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjcsInkiOjEuNiwieiI6NDd9LHsiaWQiOiJ6MjkiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjU2LCJ5IjoxLjYsInoiOjQ4fSx7ImlkIjoiejMwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MS42LCJ6Ijo0OX0seyJpZCI6InozMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjEuNiwieiI6NTB9LHsiaWQiOiJ6MzIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjoxLjYsInoiOjUxfSx7ImlkIjoiejMzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjEuNiwieiI6NTJ9LHsiaWQiOiJ6MzQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjEuNiwieiI6NTN9LHsiaWQiOiJ6MzUiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjEuNiwieiI6NTR9LHsiaWQiOiJ6MzYiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjEuNiwieiI6NTV9LHsiaWQiOiJ6MzciLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOjEuNiwieiI6NTZ9LHsiaWQiOiJ6MzgiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuNywieSI6MS42LCJ6Ijo1N30seyJpZCI6InozOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6MS42LCJ6Ijo1OH0seyJpZCI6Ino0MCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuODQsInkiOjMuMTQsInoiOjU5fSx7ImlkIjoiejQxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjozLjE0LCJ6Ijo2MH0seyJpZCI6Ino0MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOjMuMTQsInoiOjYxfSx7ImlkIjoiejQzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6My4xNCwieiI6NjJ9LHsiaWQiOiJ6NDQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjozLjE0LCJ6Ijo2M30seyJpZCI6Ino0NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjMuMTQsInoiOjY0fSx7ImlkIjoiejQ2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjMuMTQsInoiOjY1fSx7ImlkIjoiejQ3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjozLjE0LCJ6Ijo2Nn0seyJpZCI6Ino0OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6My4xNCwieiI6Njd9LHsiaWQiOiJ6NDkiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjMuMTQsInoiOjY4fSx7ImlkIjoiejUwIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjozLjE0LCJ6Ijo2OX0seyJpZCI6Ino1MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS43LCJ5IjozLjE0LCJ6Ijo3MH0seyJpZCI6Ino1MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6My4xNCwieiI6NzF9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared 7s and adjacent 2-to-4-card spans totaling a multiple of 7 (A=1..10=10, J=11, Q=12, K=13)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T29",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T30",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T31",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T32",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "T33",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T34",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z35",
+          "index": 35,
+          "label": "T35",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z36",
+          "index": 36,
+          "label": "T36",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z37",
+          "index": 37,
+          "label": "T37",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z38",
+          "index": 38,
+          "label": "T38",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z39",
+          "index": 39,
+          "label": "T39",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z40",
+          "index": 40,
+          "label": "T40",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z41",
+          "index": 41,
+          "label": "T41",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z42",
+          "index": 42,
+          "label": "T42",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z43",
+          "index": 43,
+          "label": "T43",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z44",
+          "index": 44,
+          "label": "T44",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z45",
+          "index": 45,
+          "label": "T45",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z46",
+          "index": 46,
+          "label": "T46",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z47",
+          "index": 47,
+          "label": "T47",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z48",
+          "index": 48,
+          "label": "T48",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z49",
+          "index": 49,
+          "label": "T49",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z50",
+          "index": 50,
+          "label": "T50",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z51",
+          "index": 51,
+          "label": "T51",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        },
+        {
+          "id": "z52",
+          "index": 52,
+          "label": "T52",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,174 @@
+# SolEngine Procedural Background Theme — Martian Metal
+# Pure GPU Procedural Shader: Weathered oxidized Martian alloy with striated mineral veins,
+# etched micro-grain patina, forged cross-fissures, pitted surface pores, and a muted metallic-oxide sheen.
+
+sol.define_theme({
+    id: "martian_metal",
+    name: "Martian Metal",
+    author: "Maddest Labs",
+    description: "Weathered oxidized Martian alloy with striated mineral veins, etched micro-grain patina, and forged cross-fissures",
+    version: 1,
+    procedural: true,
+    roughness: 0.68,
+    relief: 2.2,
+    option_label: "Alloy",
+    options: [
+        { id: "martian_rust",    name: "Martian Rust",        u: [0.38, 0.22, 0.11, 0.52] },
+        { id: "red_oxide",       name: "Red Oxide",           u: [0.46, 0.25, 0.115, 0.58] },
+        { id: "solar_bronze",    name: "Solar Bronze",        u: [0.54, 0.34, 0.17, 0.55] },
+        { id: "meteor_iron",     name: "Meteor Iron",         u: [0.22, 0.13, 0.08, 0.36] },
+        { id: "crimson_ore",     name: "Crimson Ore",         u: [0.33, 0.115, 0.105, 0.44] },
+        { id: "basalt_steel",    name: "Basalt Steel",        u: [0.165, 0.16, 0.165, 0.24] },
+        { id: "verdigris_alloy", name: "Verdigris Alloy",     u: [0.125, 0.23, 0.15, 0.34] }
+    ]
+})
+
+def martian_metal_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # 1. Normalized directional light vector + Blinn-Phong half-vector (view = 0,0,1)
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.32)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
+
+    hx = ldx
+    hy = ldy
+    hz = ldz + 1.0
+    inv_hlen = 1.0 / max(hypot(hypot(hx, hy), hz), 0.001)
+    hdx = hx * inv_hlen
+    hdy = hy * inv_hlen
+    hdz = hz * inv_hlen
+
+    # 2. Tilted striation axis (~16 deg) for weathered mineral/alloy banding
+    ca = 0.9613
+    sa = 0.2756
+    tx = nx * ca + ny * sa
+    ty = -nx * sa + ny * ca
+
+    # 3. Broad asymmetrical oxidation patina & mineral mottle
+    patina_wx = (fbm(nx * 1.15 + 2.4, ny * 1.15 + 6.1, 3) - 0.5) * 0.55
+    patina_wy = (fbm(nx * 1.15 + 9.3, ny * 1.15 + 1.8, 3) - 0.5) * 0.55
+    patina_macro = fbm((nx + patina_wx) * 1.45 + 4.2, (ny + patina_wy) * 1.45 + 8.7, 4)
+    patina_med = fbm(nx * 3.8 + patina_wy * 0.8 + 11.4, ny * 3.8 - patina_wx * 0.8 + 3.1, 3)
+
+    # 4. Clustered forged striations / oxidized mineral veins
+    stretch_zone = smoothstep(0.24, 0.74, fbm(tx * 1.35 + 5.7, ty * 1.20 + 2.9, 3))
+    sw_x = (fbm(tx * 2.6 + 3.1, ty * 2.1 + 7.4, 3) - 0.5) * 0.28
+    sw_y = (fbm(tx * 2.6 + 11.2, ty * 2.1 + 1.6, 3) - 0.5) * 0.24
+
+    s_raw = fbm((tx + sw_x) * 15.5 + 2.3, (ty + sw_y) * 2.4 + 6.1, 4)
+    s_ridge = 1.0 - abs(s_raw * 2.0 - 1.0)
+    stretch_primary = pow(smoothstep(0.54, 0.98, s_ridge), 2.4) * stretch_zone
+
+    s_raw_off = fbm((tx + sw_x + 0.0045) * 15.5 + 2.3, (ty + sw_y) * 2.4 + 6.1, 3)
+    s_ridge_off = 1.0 - abs(s_raw_off * 2.0 - 1.0)
+    stretch_off = pow(smoothstep(0.54, 0.98, s_ridge_off), 2.4) * stretch_zone
+    stretch_shadow = clamp((stretch_off - stretch_primary) * 1.8, 0.0, 1.0)
+
+    s2_raw = fbm((tx + sw_x * 1.2) * 26.0 + ty * 3.5 + 14.1, (ty + sw_y) * 4.2 + 9.3, 3)
+    s2_ridge = 1.0 - abs(s2_raw * 2.0 - 1.0)
+    stretch_fine = pow(smoothstep(0.60, 0.98, s2_ridge), 2.8) * (0.35 + 0.65 * stretch_zone)
+
+    # 5. Oblique cross-fissures & sparse etched scratches
+    cross_zone = smoothstep(0.30, 0.78, fbm(nx * 1.9 + 13.4, ny * 1.9 + 5.2, 3))
+    cx_p = (nx * 0.34 - ny * 0.94) + sw_y * 0.45
+    cy_p = (nx * 0.94 + ny * 0.34) + sw_x * 0.45
+    c_raw = fbm(cx_p * 11.5 + 7.2, cy_p * 3.4 + 4.8, 4)
+    c_ridge = 1.0 - abs(c_raw * 2.0 - 1.0)
+    cross_crease = pow(smoothstep(0.62, 0.98, c_ridge), 3.0) * cross_zone * 0.72
+
+    scuff_zone = smoothstep(0.58, 0.86, fbm(nx * 2.8 + 19.1, ny * 2.8 + 8.4, 2))
+    scuff_r = 1.0 - abs(fbm(tx * 4.5 - ty * 8.2 + 3.7, ty * 1.9 + tx * 2.1 + 12.6, 3) * 2.0 - 1.0)
+    scuff = pow(smoothstep(0.78, 0.99, scuff_r), 3.4) * scuff_zone * 0.45
+
+    vein_highlights = clamp(stretch_primary * 0.78 + stretch_fine * 0.42 + cross_crease * 0.55 + scuff, 0.0, 1.0)
+
+    # 6. Etched metallic micro-grain, oxide webbing & fine surface pitting
+    gw_x = (fbm(px * 0.032 + 1.7, py * 0.032 + 5.3, 2) - 0.5) * 4.2
+    gw_y = (fbm(px * 0.032 + 8.9, py * 0.032 + 2.1, 2) - 0.5) * 4.2
+
+    gx0 = px * 0.115 + gw_x
+    gy0 = py * 0.115 + gw_y
+    grain0 = fbm(gx0, gy0, 4)
+
+    micro_web0 = 1.0 - abs(fbm(px * 0.21 + gw_x * 1.35 + 4.1, py * 0.21 + gw_y * 1.35 + 9.2, 3) * 2.0 - 1.0)
+    micro_web = smoothstep(0.32, 0.92, micro_web0)
+
+    pit_n = noise2d(px * 0.38 + gw_x * 0.7 + 17.3, py * 0.38 + gw_y * 0.7 + 6.8)
+    pit_n2 = noise2d(px * 0.62 - gw_y * 0.5 + 3.4, py * 0.62 + gw_x * 0.5 + 14.9)
+    pits = smoothstep(0.74, 0.96, pit_n) * 0.55 + smoothstep(0.78, 0.97, pit_n2) * 0.35
+
+    # 7. Finite-difference surface normal for etched micro-relief lighting
+    eps_p = 1.35
+    grain_x = fbm(gx0 + eps_p * 0.115, gy0, 3)
+    grain_y = fbm(gx0, gy0 + eps_p * 0.115, 3)
+
+    snx = (grain0 - grain_x) * 4.2 + (stretch_primary - stretch_off) * ca * 0.85
+    sny = (grain0 - grain_y) * 4.2 + (stretch_primary - stretch_off) * sa * 0.85
+    snz = 1.0
+    inv_sn = 1.0 / max(hypot(hypot(snx, sny), snz), 0.001)
+
+    ndotl = clamp((snx * ldx + sny * ldy + snz * ldz) * inv_sn, 0.0, 1.0)
+    ndoth = clamp((snx * hdx + sny * hdy + snz * hdz) * inv_sn, 0.0, 1.0)
+
+    # 8. Alloy palette from uniforms (default Martian Rust)
+    br = 0.38
+    bg = 0.22
+    bb = 0.11
+    warmth = 0.52
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+        warmth = u3
+
+    dark_r = br * 0.52
+    dark_g = bg * 0.46
+    dark_b = bb * 0.40
+
+    hi_r = min(br * (1.42 + warmth * 0.22) + 0.045 * warmth, 1.0)
+    hi_g = min(bg * (1.38 + warmth * 0.18) + 0.028 * warmth, 1.0)
+    hi_b = min(bb * (1.26 + warmth * 0.10) + 0.012 * warmth, 1.0)
+
+    # 9. Layer composition: broad oxide patina -> etched grain -> pits -> mineral vein highlights
+    patina_t = clamp(patina_macro * 0.72 + patina_med * 0.28, 0.0, 1.0)
+    r = mix(dark_r, br * 1.18, patina_t)
+    g = mix(dark_g, bg * 1.16, patina_t)
+    b = mix(dark_b, bb * 1.12, patina_t)
+
+    grain_mod = (grain0 - 0.5) * 0.24 + (micro_web - 0.45) * 0.12 - pits * 0.14 - stretch_shadow * 0.16
+    r = r * (1.0 + grain_mod)
+    g = g * (1.0 + grain_mod * 1.02)
+    b = b * (1.0 + grain_mod * 1.06)
+
+    r = mix(r, hi_r, vein_highlights * 0.58)
+    g = mix(g, hi_g, vein_highlights * 0.55)
+    b = mix(b, hi_b, vein_highlights * 0.48)
+
+    shade = mix(0.84, 1.14, ndotl)
+    oxide_sheen = pow(ndoth, 7.5) * (0.042 + warmth * 0.032) * (0.70 + 0.30 * micro_web)
+
+    d_light = hypot((nx - light_nx) * 0.65, (ny - light_ny) * 0.65)
+    light_pool = 1.0 + exp(-d_light * 1.6) * 0.14
+
+    fine_stipple = (hash2(px, py) - 0.5) * 0.026
+
+    r = r * shade * light_pool + oxide_sheen * (0.98 + warmth * 0.12) + fine_stipple
+    g = g * shade * light_pool + oxide_sheen * (0.86 + warmth * 0.06) + fine_stipple * 0.88
+    b = b * shade * light_pool + oxide_sheen * 0.72 + fine_stipple * 0.76
+
+    # 10. Gentle elliptical tabletop framing vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.42, 1.18, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    ctx.set_material(0.68, 2.2)
+    ctx.apply_shader("martian_metal_shader", intensity=1.0)

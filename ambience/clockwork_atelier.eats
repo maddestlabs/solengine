@@ -1,0 +1,154 @@
+# ==============================================================================
+# SolEngine Procedural Ambience: Clockwork Atelier (.eats)
+# Warm Victorian horology study: real-system-time regulator clock escapement
+# with quarter-hour & hour Westminster chimes, subtle brass gear-train whir,
+# delicate high-frequency room air, micro-pinion ratchets, distant repeating
+# steel-tine music box, sparse steam-valve sighs, and rain on leaded glass.
+# ==============================================================================
+
+sol.define_ambience({
+    id: "clockwork_atelier",
+    name: "Clockwork Atelier",
+    master_gain: 1.0,
+    acoustics: {
+        preset: "warm_room",
+        open_air: 0.0,
+        reflection_gain: 0.14,
+        room_size_ms: 26.0,
+        wall_damping_hz: 4400.0,
+        air_cutoff_hz: 16800.0,
+        low_mid_cut_db: 0.0
+    },
+    layers: [
+        {
+            name: "Atelier Air Sheen",
+            type: "noise_bed",
+            color: "white",
+            filter: "highpass",
+            cutoff: 4800.0,
+            q: 0.707,
+            gain: 0.028,
+            lfo_rate: 0.05,
+            lfo_depth: 450.0,
+            amp_mod: 0.06
+        },
+        {
+            name: "Workshop Resonance",
+            type: "noise_bed",
+            color: "brown",
+            filter: "lowpass",
+            cutoff: 185.0,
+            q: 0.707,
+            gain: 0.22,
+            lfo_rate: 0.09,
+            lfo_depth: 24.0,
+            amp_mod: 0.08
+        },
+        {
+            name: "Brass Gear Train",
+            type: "gear_train",
+            rate: 5.2,
+            freq_min: 260.0,
+            filter: "lowpass",
+            cutoff: 440.0,
+            q: 1.85,
+            gain: 0.22,
+            lfo_rate: 0.18,
+            lfo_depth: 28.0,
+            amp_mod: 0.14,
+            azimuth: 34.0,
+            elevation: 8.0,
+            distance: 4.0,
+            stereo_spread: 0.30,
+            reverb_send: 0.26
+        },
+        {
+            name: "Gear Mesh Grit",
+            type: "gear_mesh",
+            rate: 13.5,
+            freq_min: 1850.0,
+            freq_max: 4200.0,
+            decay: 0.0042,
+            q: 2.6,
+            gain: 0.095,
+            lfo_rate: 0.32,
+            amp_mod: 0.55,
+            stereo_spread: 0.35,
+            azimuth: 42.0,
+            azimuth_spread: 14.0,
+            elevation: 8.0,
+            elevation_spread: 6.0,
+            distance: 4.2,
+            distance_spread: 0.5,
+            reverb_send: 0.24
+        },
+        {
+            name: "Regulator Clock (Real Time)",
+            type: "clock_tick",
+            rate: 1.0,
+            freq_min: 2350.0,
+            decay: 0.0058,
+            q: 4.2,
+            gain: 0.32,
+            azimuth: 28.0,
+            elevation: 14.0,
+            distance: 3.2,
+            reverb_send: 0.24
+        },
+        {
+            name: "Distant Music Box",
+            type: "music_box",
+            rate: 1.85,
+            freq_min: 1174.66,
+            decay: 0.68,
+            detune: 24.0,
+            filter: "lowpass",
+            cutoff: 2100.0,
+            q: 0.707,
+            gain: 0.21,
+            azimuth: -46.0,
+            azimuth_spread: 5.0,
+            elevation: 6.0,
+            elevation_spread: 3.0,
+            distance: 8.5,
+            reverb_send: 0.64
+        },
+        {
+            name: "Steam-Valve Sigh",
+            type: "stochastic_grains",
+            rate: 0.045,
+            freq_min: 1900.0,
+            freq_max: 3400.0,
+            attack: 0.38,
+            decay: 0.68,
+            q: 1.35,
+            gain: 0.095,
+            stereo_spread: 0.35,
+            azimuth: 62.0,
+            azimuth_spread: 16.0,
+            elevation: -6.0,
+            elevation_spread: 8.0,
+            distance: 7.5,
+            distance_spread: 1.5,
+            reverb_send: 0.42
+        },
+        {
+            name: "Rain on Leaded Glass",
+            type: "stochastic_grains",
+            rate: 16.0,
+            freq_min: 480.0,
+            freq_max: 1380.0,
+            decay: 0.015,
+            q: 1.45,
+            gain: 0.11,
+            stereo_spread: 0.70,
+            azimuth: -55.0,
+            azimuth_spread: 55.0,
+            elevation: 54.0,
+            elevation_spread: 18.0,
+            distance: 6.5,
+            distance_spread: 1.4,
+            reverb_send: 0.38
+        }
+    ]
+})

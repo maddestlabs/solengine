@@ -1,0 +1,186 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eliminator",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eliminator",
+      "family": "Golf",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFbGltaW5hdG9yIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuODUsInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMC44LCJ6IjoyMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NywieSI6LTAuOCwieiI6MjJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTAuOCwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MSwieSI6LTAuOCwieiI6MjR9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi44NSwieSI6LTAuOCwieiI6MjV9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjgsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-6)",
+          "desc": "Any exposed card starts an empty pile; build +-1 rank regardless of suit (K wraps to A)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-6)",
+          "desc": "Any exposed card starts an empty pile; build +-1 rank regardless of suit (K wraps to A)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-6)",
+          "desc": "Any exposed card starts an empty pile; build +-1 rank regardless of suit (K wraps to A)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-6)",
+          "desc": "Any exposed card starts an empty pile; build +-1 rank regardless of suit (K wraps to A)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-6)",
+          "desc": "Any exposed card starts an empty pile; build +-1 rank regardless of suit (K wraps to A)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-6)",
+          "desc": "Any exposed card starts an empty pile; build +-1 rank regardless of suit (K wraps to A)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (4x13 Open)",
+          "desc": "All 52 cards face-up; only top cards play to Foundations; no tableau building."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (4x13 Open)",
+          "desc": "All 52 cards face-up; only top cards play to Foundations; no tableau building."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (4x13 Open)",
+          "desc": "All 52 cards face-up; only top cards play to Foundations; no tableau building."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (4x13 Open)",
+          "desc": "All 52 cards face-up; only top cards play to Foundations; no tableau building."
+        }
+      ]
+    }
+  }
+}

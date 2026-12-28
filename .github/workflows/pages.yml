@@ -1,0 +1,178 @@
+name: Build & Deploy SolEngine to GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 'latest'
+
+      - name: Verify Emscripten Toolchain
+        run: |
+          emcc --version
+
+      - name: Configure CMake with Emscripten
+        run: |
+          emcmake cmake -B build-web -S . -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile SolEngine Web (WebGPU & WASM)
+        run: |
+          cmake --build build-web --target solengine_web
+
+      - name: Configure & Compile SolEngine WebGL2 Fallback (Safari 15.2+ / Legacy Hardware)
+        run: |
+          emcmake cmake -S web-webgl -B build-webgl -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-webgl --target solengine_webgl
+
+      - name: Compile & Stage SolLite for VitePress Docs Embeds
+        run: |
+          python3 tools/generate_games_manifest.py
+          emcmake cmake -S sollite -B build-sollite -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-sollite --target sollite
+          mkdir -p docs/public/sollite/games
+          cp -f sollite/web/* docs/public/sollite/
+          cp -f build-sollite/sollite.js build-sollite/sollite.wasm docs/public/sollite/
+          rm -rf docs/public/sollite/games/*
+          cp -f games/*.eats games/manifest.json docs/public/sollite/games/
+
+      - name: Setup Node.js for Docs
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Build SolEngine Docs (VitePress)
+        working-directory: docs
+        run: |
+          npm ci
+          npm run docs:build
+
+      - name: Assemble GitHub Pages Distribution
+        run: |
+          mkdir -p dist
+          # Copy compiled WASM, preloaded asset bundle, JS runtime bridge, and generated HTML hosts
+          gzip -k -9 -f build-web/solengine.wasm
+          gzip -k -9 -f build-web/solengine.data
+          cp -f build-web/solengine.wasm dist/
+          cp -f build-web/solengine.wasm.gz dist/
+          cp -f build-web/solengine.data dist/
+          cp -f build-web/solengine.data.gz dist/
+          cp -f build-web/solengine.js dist/
+          cp -f build-web/solengine.html dist/
+          cp -f build-web/index.html dist/
+          cp -f build-web/manifest.json dist/
+          cp -f build-web/sw.js dist/
+          cp -f build-web/app_icon.png dist/ || true
+          cp -f build-web/apple-touch-icon.png dist/
+          cp -f build-web/favicon.ico dist/
+          cp -f build-web/icon-192.png dist/
+          cp -f build-web/icon-512.png dist/
+          cp -f build-web/icon-192-maskable.png dist/
+          cp -f build-web/icon-512-maskable.png dist/
+          cp -f build-web/solengine_logo.svg dist/
+          cp -f build-web/CNAME dist/ || true
+
+          # Stage WebGL2 fallback under dist/webgl/ (auto-loaded when WebGPU/SIMD/COI is unavailable)
+          mkdir -p dist/webgl
+          cp -f build-webgl/solengine.wasm dist/webgl/
+          cp -f build-webgl/solengine.data dist/webgl/
+          cp -f build-webgl/solengine.js dist/webgl/
+          cp -f build-webgl/solengine.html dist/webgl/
+          cp -f build-webgl/index.html dist/webgl/
+          cp -f build-webgl/manifest.json dist/webgl/
+          cp -f build-webgl/app_icon.png dist/webgl/ || true
+          cp -f build-webgl/apple-touch-icon.png dist/webgl/
+          cp -f build-webgl/favicon.ico dist/webgl/
+          cp -f build-webgl/icon-192.png dist/webgl/
+          cp -f build-webgl/icon-512.png dist/webgl/
+          cp -f build-webgl/icon-192-maskable.png dist/webgl/
+          cp -f build-webgl/icon-512-maskable.png dist/webgl/
+          cp -f build-webgl/solengine_logo.svg dist/webgl/
+
+          # Stage on-demand decks, themes, games, sounds, postfx, ambience, presets, and lazy-loaded tracker music
+          mkdir -p dist/decks dist/themes dist/games dist/sounds dist/postfx dist/ambience dist/presets
+          cp -rf decks/* dist/decks/
+          cp -rf themes/* dist/themes/
+          cp -rf games/* dist/games/
+          cp -rf sounds/* dist/sounds/
+          cp -rf postfx/* dist/postfx/
+          cp -rf ambience/* dist/ambience/
+          cp -rf presets/* dist/presets/
+          if [ -d music ]; then
+            mkdir -p dist/music
+            cp -rf music/* dist/music/
+            python3 - <<'PY'
+          import json, os, re
+          exts = {'.mod', '.xm', '.it', '.s3m'}
+          entries, seen = [], set()
+          for root, _, files in os.walk('dist/music'):
+              for fn in sorted(files):
+                  ext = os.path.splitext(fn)[1].lower()
+                  if ext not in exts:
+                      continue
+                  rel = os.path.relpath(os.path.join(root, fn), 'dist/music').replace('\\', '/')
+                  stem = os.path.splitext(fn)[0]
+                  tid = re.sub(r'[^a-z0-9]+', '_', stem.lower()).strip('_') or 'custom'
+                  if tid == 'off':
+                      tid = 'track_off'
+                  if tid in seen:
+                      continue
+                  seen.add(tid)
+                  name = ' '.join(w[:1].upper() + w[1:] for w in re.split(r'[_-]+', stem) if w)
+                  src = 'PySolFC' if rel.startswith('pysol/') else 'Local'
+                  entries.append({'id': tid, 'name': name, 'url': f'./music/{rel}', 'source': src})
+          with open('dist/music/manifest.json', 'w', encoding='utf-8') as f:
+              json.dump(entries, f, indent=2)
+          PY
+          fi
+
+          # Stage compiled VitePress docs site under dist/docs/ (served at solitaireengine.org/docs/)
+          mkdir -p dist/docs
+          cp -rf docs/.vitepress/dist/* dist/docs/
+
+          # Disable Jekyll processing on GitHub Pages
+          touch dist/.nojekyll
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

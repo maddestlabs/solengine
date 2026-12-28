@@ -1,0 +1,335 @@
+{
+  "spec": "card-layout/1",
+  "name": "Four Winds",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -3.93,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -3.93,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -3.93,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -3.93,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -2.23,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -2.23,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -2.23,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -2.23,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.69,
+      "z": 24
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.69,
+      "z": 25
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.69,
+      "z": 26
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.69,
+      "z": 27
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.85,
+      "z": 28
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.85,
+      "z": 29
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.85,
+      "z": 30
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.85,
+      "z": 31
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.39,
+      "z": 32
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.39,
+      "z": 33
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.39,
+      "z": 34
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.39,
+      "z": 35
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.93,
+      "z": 36
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "four_winds",
+      "family": "Carpet",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGb3VyIFdpbmRzIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuNzEsInkiOi0zLjkzLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NywieSI6LTMuOTMsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0zLjkzLCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMy45MywieiI6MTN9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0yLjIzLCJ6IjoyMH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTIuMjMsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0yLjIzLCJ6IjoyMn0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMi4yMywieiI6MjN9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0wLjY5LCJ6IjoyNH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTAuNjksInoiOjI1fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjotMC42OSwieiI6MjZ9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0wLjY5LCJ6IjoyN30seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuODUsInoiOjI4fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44NSwieiI6Mjl9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuODUsInoiOjMwfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjg1LCJ6IjozMX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjIuMzksInoiOjMyfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6Mi4zOSwieiI6MzN9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjIuMzksInoiOjM0fSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoyLjM5LCJ6IjozNX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjMuOTMsInoiOjM2fV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (S, H, D, C)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (S, H, D, C)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (S, H, D, C)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (S, H, D, C)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T9",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T10",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T11",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T12",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T13",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T14",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T15",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T16",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T17",
+          "role": "tableau",
+          "name": "4x4 Grid (Suit Rows)",
+          "desc": "Empty spaces accept only cards matching their row's suit."
+        }
+      ]
+    }
+  }
+}

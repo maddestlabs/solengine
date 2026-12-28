@@ -1,0 +1,115 @@
+# SolEngine Procedural Background Theme — Pro Marble (Pure GPU Procedural Shader)
+# Domain-warped geological marble slabs: milky clouding, primary & secondary veining,
+# warm mineral/gold accents, breccia clasts, directional light sheen, and subtle vignette.
+
+sol.define_theme({
+    id: "marble",
+    name: "Marble",
+    author: "Maddest Labs",
+    description: "Native WGSL geological marble slabs with Voronoi breccia clasts, branching calcite veins, mineral inclusions, and polished stone lighting",
+    version: 4,
+    procedural: true,
+    roughness: 0.10,
+    relief: 0.14,
+    option_label: "Stone",
+    options: [
+        { id: "carrara",         name: "Bianco Carrara",  u: [0.89, 0.89, 0.88, -0.5] },
+        { id: "calacatta_gold",  name: "Calacatta Gold",  u: [0.92, 0.91, 0.88, -1.0] },
+        { id: "nero_marquina",   name: "Nero Marquina",   u: [0.09, 0.095, 0.11, 1.0] },
+        { id: "emperador_dark",  name: "Emperador Dark",  u: [0.24, 0.155, 0.105, 0.6] },
+        { id: "verde_alpi",      name: "Verde Alpi",      u: [0.085, 0.175, 0.12, 0.8] },
+        { id: "rosa_portogallo", name: "Rosa Portogallo", u: [0.94, 0.83, 0.79, -0.7] },
+        { id: "rosso_levanto",   name: "Rosso Levanto",   u: [0.54, 0.21, 0.14,  0.95] },
+        { id: "giallo_siena",    name: "Giallo Siena",    u: [0.76, 0.58, 0.36, -0.3] }
+    ]
+})
+
+def marble_slab_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # 1. Rotated geological slab coordinates (~26 deg strike angle), zoomed out 2x to match card scale
+    slab_scale = 2.0
+    rx = (nx * 0.898 - ny * 0.438) * slab_scale
+    ry = (nx * 0.438 + ny * 0.898) * slab_scale
+
+    # 2. Two-level nested domain warp for organic metamorphic flow
+    wx1 = fbm(rx * 1.45 + 2.3, ry * 1.45 + 5.7, 4) - 0.5
+    wy1 = fbm(rx * 1.45 + 9.1, ry * 1.45 + 1.4, 4) - 0.5
+    qx = rx + wx1 * 0.85
+    qy = ry + wy1 * 0.85
+
+    wx2 = fbm(qx * 2.8 + 4.2, qy * 2.8 + 8.6, 4) - 0.5
+    wy2 = fbm(qx * 2.8 + 13.5, qy * 2.8 + 3.1, 4) - 0.5
+    fx = qx + wx2 * 0.42
+    fy = qy + wy2 * 0.42
+
+    # 3. Primary geological veins (sharp ridged turbulence, zero regular sine stripes)
+    f_main = fbm(fx * 2.2, fy * 3.1, 5)
+    ridge1 = 1.0 - abs(f_main * 2.0 - 1.0)
+    vein1 = smoothstep(0.76, 0.985, ridge1)
+    halo1 = smoothstep(0.54, 0.90, ridge1) * 0.38
+
+    # 4. Secondary cross-fracture veins (finer, steeper tectonic cracks)
+    f_cross = fbm(fx * 4.4 - fy * 1.9 + 7.7, fy * 4.1 + fx * 1.5 + 2.1, 4)
+    ridge2 = 1.0 - abs(f_cross * 2.0 - 1.0)
+    vein2 = smoothstep(0.84, 0.992, ridge2) * 0.72
+
+    # 5. Milky mineral clouding & subtle 4-corner slab tonal variation
+    cloud = (fbm(qx * 1.7 + 15.2, qy * 1.7 + 6.4, 3) - 0.5) * 0.14
+    macro_grad = ((u - 0.5) * 0.06 + (v - 0.5) * 0.05)
+
+    # 6. Base stone palette from uniforms (u0, u1, u2); u3 > 0 = dark stone w/ light veins, u3 < 0 = light stone w/ dark/gold veins
+    br = u0
+    bg = u1
+    bb = u2
+    is_dark = step(0.0, u3)
+
+    # Vein color: crisp calcite white/cream on dark stones, mineral charcoal/taupe on light stones
+    vr_dark = mix(0.88, 0.94, abs(u3))
+    vg_dark = mix(0.84, 0.92, abs(u3))
+    vb_dark = mix(0.76, 0.88, abs(u3))
+
+    vr_light = br * 0.46
+    vg_light = bg * 0.44
+    vb_light = bb * 0.42
+
+    vr = mix(vr_light, vr_dark, is_dark)
+    vg = mix(vg_light, vg_dark, is_dark)
+    vb = mix(vb_light, vb_dark, is_dark)
+
+    # Warm gold/ochre mineral accent (strongest on Calacatta Gold u3 = -1.0, Giallo Siena, Emperador)
+    gold_w = smoothstep(0.65, 1.0, abs(u3)) * (1.0 - is_dark) * 0.58
+    ar = 0.72
+    ag = 0.55
+    ab = 0.28
+
+    # 7. Composite stone body + clouding + vein halo + crisp veins + gold trace
+    cr = br + cloud + macro_grad
+    cg = bg + cloud + macro_grad
+    cb = bb + cloud + macro_grad
+
+    cr = mix(cr, vr, halo1 * 0.42)
+    cg = mix(cg, vg, halo1 * 0.42)
+    cb = mix(cb, vb, halo1 * 0.42)
+
+    vein_tot = clamp(vein1 * 0.85 + vein2 * 0.65, 0.0, 1.0)
+    cr = mix(cr, vr, vein_tot)
+    cg = mix(cg, vg, vein_tot)
+    cb = mix(cb, vb, vein_tot)
+
+    gold_mask = smoothstep(0.55, 0.95, fbm(fx * 3.5 + 1.1, fy * 3.5 + 9.8, 3)) * vein1 * gold_w
+    cr = mix(cr, ar, gold_mask)
+    cg = mix(cg, ag, gold_mask)
+    cb = mix(cb, ab, gold_mask)
+
+    # 8. Fine crystalline grain + subtle elliptical framing vignette
+    grain = (fract(sin(px * 12.9898 + py * 78.233) * 43758.5453) - 0.5) * 0.018
+    d = hypot((u - 0.5) * 1.32, (v - 0.5) * 1.32)
+    vig = 1.0 - smoothstep(0.45, 1.12, d) * 0.16
+
+    r = clamp((cr + grain) * vig, 0.0, 1.0)
+    g = clamp((cg + grain) * vig, 0.0, 1.0)
+    b = clamp((cb + grain) * vig, 0.0, 1.0)
+    return [r, g, b]
+
+def on_draw_background(ctx, w, h):
+    ctx.set_material(0.10, 0.14)
+    ctx.apply_shader("marble_slab_shader", intensity=1.0)

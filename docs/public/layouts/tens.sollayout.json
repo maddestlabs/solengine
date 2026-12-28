@@ -1,0 +1,230 @@
+{
+  "spec": "card-layout/1",
+  "name": "Tens",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -2.34,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -0.74,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -0.74,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.74,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -0.74,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -0.74,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.8,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.8,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 2.34,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 2.34,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.34,
+      "z": 32
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "tens",
+      "family": "Simple Addition",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUZW5zIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMi4zNCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOi0wLjc0LCJ6IjoyMH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6LTAuNzQsInoiOjIxfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6LTAuNzQsInoiOjIyfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOi0wLjc0LCJ6IjoyM30seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjotMC43NCwieiI6MjR9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuOCwieiI6MjV9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuOCwieiI6MjZ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgsInoiOjI3fSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuOCwieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuOCwieiI6Mjl9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjoyLjM0LCJ6IjozMH0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjIuMzQsInoiOjMxfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjIuMzQsInoiOjMyfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared cards."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Grid (1-13)",
+          "desc": "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills."
+        }
+      ]
+    }
+  }
+}

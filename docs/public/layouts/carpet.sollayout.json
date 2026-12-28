@@ -1,0 +1,395 @@
+{
+  "spec": "card-layout/1",
+  "name": "Carpet",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -3.93,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -3.93,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -3.93,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -3.93,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -2.23,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -2.23,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -2.23,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -2.23,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -2.23,
+      "z": 24
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -0.69,
+      "z": 25
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -0.69,
+      "z": 26
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.69,
+      "z": 27
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -0.69,
+      "z": 28
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -0.69,
+      "z": 29
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.85,
+      "z": 30
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.85,
+      "z": 31
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.85,
+      "z": 32
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.85,
+      "z": 33
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.85,
+      "z": 34
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 2.39,
+      "z": 35
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 2.39,
+      "z": 36
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.39,
+      "z": 37
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 2.39,
+      "z": 38
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 2.39,
+      "z": 39
+    },
+    {
+      "id": "z24",
+      "role": "stock",
+      "x": -2.28,
+      "y": 3.93,
+      "z": 40
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "carpet",
+      "family": "Carpet",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDYXJwZXQiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTMuOTMsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU3LCJ5IjotMy45MywieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTMuOTMsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0zLjkzLCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6LTIuMjMsInoiOjIwfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjotMi4yMywieiI6MjF9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMi4yMywieiI6MjJ9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6LTIuMjMsInoiOjIzfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOi0yLjIzLCJ6IjoyNH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6LTAuNjksInoiOjI1fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6LTAuNjksInoiOjI2fSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0wLjY5LCJ6IjoyN30seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6LTAuNjksInoiOjI4fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjotMC42OSwieiI6Mjl9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjg1LCJ6IjozMH0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuODUsInoiOjMxfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuODUsInoiOjMyfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjg1LCJ6IjozM30seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC44NSwieiI6MzR9LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjoyLjM5LCJ6IjozNX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjIuMzksInoiOjM2fSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjIuMzksInoiOjM3fSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjoyLjM5LCJ6IjozOH0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6Mi4zOSwieiI6Mzl9LHsiaWQiOiJ6MjQiLCJyb2xlIjoic3RvY2siLCJ4IjotMi4yOCwieSI6My45MywieiI6NDB9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-seeded Aces; build up by suit from Ace to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-seeded Aces; build up by suit from Ace to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-seeded Aces; build up by suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-seeded Aces; build up by suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T9",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T10",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T11",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T12",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T13",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T14",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T15",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T16",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T17",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T18",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T19",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T20",
+          "role": "tableau",
+          "name": "5x4 Carpet (20 Cards)",
+          "desc": "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "STK",
+          "role": "stock",
+          "name": "Waste & Stock",
+          "desc": "Draw 1 card at a time from Stock to Waste (no redeals)."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "spec": "card-layout/1",
+  "name": "Scoundrel in Training",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "scoundrel_in_training",
+      "family": "Scoundrel",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTY291bmRyZWwgaW4gVHJhaW5pbmciLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMC44LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOCwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Equipped Weapon",
+          "desc": "Active Diamond weapon (2-14)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Room Slot 1",
+          "desc": "Active dungeon encounter card."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Room Slot 2",
+          "desc": "Active dungeon encounter card."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Room Slot 3",
+          "desc": "Active dungeon encounter card."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Room Slot 4",
+          "desc": "Active dungeon encounter card."
+        }
+      ]
+    }
+  }
+}

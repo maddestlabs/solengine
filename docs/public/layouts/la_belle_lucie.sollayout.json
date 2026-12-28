@@ -1,0 +1,422 @@
+{
+  "spec": "card-layout/1",
+  "name": "La Belle Lucie",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.74,
+      "y": -3.28,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.58,
+      "y": -3.28,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.58,
+      "y": -3.28,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.74,
+      "y": -3.28,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -3.56,
+      "y": -1.59,
+      "z": 20,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.78,
+      "y": -1.59,
+      "z": 21,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.59,
+      "z": 22,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.78,
+      "y": -1.59,
+      "z": 23,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.56,
+      "y": -1.59,
+      "z": 24,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 0.03,
+      "z": 25,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 0.03,
+      "z": 26,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.03,
+      "z": 27,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 1.78,
+      "y": 0.03,
+      "z": 28,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.56,
+      "y": 0.03,
+      "z": 29,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 1.66,
+      "z": 30,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 1.66,
+      "z": 31,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.66,
+      "z": 32,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.78,
+      "y": 1.66,
+      "z": 33,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 3.56,
+      "y": 1.66,
+      "z": 34,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 3.28,
+      "z": 35,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 3.28,
+      "z": 36,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 3.28,
+      "z": 37,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "la_belle_lucie",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJMYSBCZWxsZSBMdWNpZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjc0LCJ5IjotMy4yOCwieiI6MTB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTgsInkiOi0zLjI4LCJ6IjoxMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU4LCJ5IjotMy4yOCwieiI6MTJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43NCwieSI6LTMuMjgsInoiOjEzfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjU2LCJ5IjotMS41OSwieiI6MjAsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43OCwieSI6LTEuNTksInoiOjIxLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMS41OSwieiI6MjIsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjc4LCJ5IjotMS41OSwieiI6MjMsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My41NiwieSI6LTEuNTksInoiOjI0LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjU2LCJ5IjowLjAzLCJ6IjoyNSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43OCwieSI6MC4wMywieiI6MjYsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjAzLCJ6IjoyNywiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjc4LCJ5IjowLjAzLCJ6IjoyOCwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjU2LCJ5IjowLjAzLCJ6IjoyOSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy41NiwieSI6MS42NiwieiI6MzAsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzgsInkiOjEuNjYsInoiOjMxLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MS42NiwieiI6MzIsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43OCwieSI6MS42NiwieiI6MzMsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My41NiwieSI6MS42NiwieiI6MzQsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNTYsInkiOjMuMjgsInoiOjM1LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjc4LCJ5IjozLjI4LCJ6IjozNiwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjMuMjgsInoiOjM3LCJmYW4iOlswLjIyLDAuMF19XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in the SAME SUIT; only the top card may move; empty fans cannot be filled."
+        }
+      ]
+    }
+  }
+}

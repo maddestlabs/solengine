@@ -1,0 +1,247 @@
+{
+  "spec": "card-layout/1",
+  "name": "One234",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "one234",
+      "family": "Calculation",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJPbmUyMzQiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InN0b2NrIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgsInoiOjIyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTksInkiOi0wLjgsInoiOjIzfSx7ImlkIjoiejYiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjk5LCJ5IjowLjgsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOCwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjgsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuOCwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Deals 1 card onto each of 8 reserve piles; 2 non-shuffled redeals."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (+1, +2, +3, +4)",
+          "desc": "Start with A, 2, 3, 4; build up mod 13 regardless of suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (+1, +2, +3, +4)",
+          "desc": "Start with A, 2, 3, 4; build up mod 13 regardless of suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (+1, +2, +3, +4)",
+          "desc": "Start with A, 2, 3, 4; build up mod 13 regardless of suit to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (+1, +2, +3, +4)",
+          "desc": "Start with A, 2, 3, 4; build up mod 13 regardless of suit to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Reserves (1-8)",
+          "desc": "Top cards play to foundations only."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "spec": "card-layout/1",
+  "name": "Moojub",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 23
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "moojub",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJNb29qdWIiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjIwfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOCwieiI6MjJ9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjoyM31dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (4 Suits)",
+          "desc": "Choose starting card for each suit; build up wrapping K to A."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (4 Suits)",
+          "desc": "Choose starting card for each suit; build up wrapping K to A."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (4 Suits)",
+          "desc": "Choose starting card for each suit; build up wrapping K to A."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (4 Suits)",
+          "desc": "Choose starting card for each suit; build up wrapping K to A."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "RES",
+          "role": "reserve",
+          "name": "4 Reserve Piles",
+          "desc": "Stock deals 1 card onto each pile; unlimited non-shuffled redeals."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4 Reserve Piles",
+          "desc": "Stock deals 1 card onto each pile; unlimited non-shuffled redeals."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4 Reserve Piles",
+          "desc": "Stock deals 1 card onto each pile; unlimited non-shuffled redeals."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4 Reserve Piles",
+          "desc": "Stock deals 1 card onto each pile; unlimited non-shuffled redeals."
+        }
+      ]
+    }
+  }
+}

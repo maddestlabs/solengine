@@ -1,0 +1,80 @@
+{
+  "spec": "card-layout/1",
+  "name": "Cribbage Solitaire",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.0,
+      "z": 20
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.0,
+      "z": 21
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.0,
+      "z": 22
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.0,
+      "z": 23
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "cribbage_solitaire",
+      "family": "Cribbage Squares",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDcmliYmFnZSBTb2xpdGFpcmUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC4wLCJ6IjoyMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC4wLCJ6IjoyMX0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjAsInoiOjIyfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuMCwieiI6MjN9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Hand 1 & Hand 2",
+          "desc": "6 cards each; discard 2 from each to the Crib."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Crib & Starter",
+          "desc": "4 discarded cards plus the cut Starter card from Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,485 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eleven Triangle",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -2.57,
+      "z": 10
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -0.55,
+      "y": -1.98,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 0.55,
+      "y": -1.98,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.1,
+      "y": -1.4,
+      "z": 30
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.4,
+      "z": 31
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.1,
+      "y": -1.4,
+      "z": 32
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.65,
+      "y": -0.81,
+      "z": 40
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.55,
+      "y": -0.81,
+      "z": 41
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.55,
+      "y": -0.81,
+      "z": 42
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.65,
+      "y": -0.81,
+      "z": 43
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.2,
+      "y": -0.22,
+      "z": 50
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.1,
+      "y": -0.22,
+      "z": 51
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.22,
+      "z": 52
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.1,
+      "y": -0.22,
+      "z": 53
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.2,
+      "y": -0.22,
+      "z": 54
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -2.75,
+      "y": 0.37,
+      "z": 60
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -1.65,
+      "y": 0.37,
+      "z": 61
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -0.55,
+      "y": 0.37,
+      "z": 62
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 0.55,
+      "y": 0.37,
+      "z": 63
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 1.65,
+      "y": 0.37,
+      "z": 64
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 2.75,
+      "y": 0.37,
+      "z": 65
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": -3.3,
+      "y": 0.96,
+      "z": 70
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -2.2,
+      "y": 0.96,
+      "z": 71
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -1.1,
+      "y": 0.96,
+      "z": 72
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.96,
+      "z": 73
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": 1.1,
+      "y": 0.96,
+      "z": 74
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": 2.2,
+      "y": 0.96,
+      "z": 75
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": 3.3,
+      "y": 0.96,
+      "z": 76
+    },
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -1.3,
+      "y": 2.57,
+      "z": 90
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -0.1,
+      "y": 2.57,
+      "z": 91
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 1.3,
+      "y": 2.57,
+      "z": 92
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eleven_triangle",
+      "family": "Pyramid",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFbGV2ZW4gVHJpYW5nbGUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0yLjU3LCJ6IjoxMH0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NSwieSI6LTEuOTgsInoiOjIwfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTUsInkiOi0xLjk4LCJ6IjoyMX0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xLCJ5IjotMS40LCJ6IjozMH0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0xLjQsInoiOjMxfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMSwieSI6LTEuNCwieiI6MzJ9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNjUsInkiOi0wLjgxLCJ6Ijo0MH0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTUsInkiOi0wLjgxLCJ6Ijo0MX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NSwieSI6LTAuODEsInoiOjQyfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjY1LCJ5IjotMC44MSwieiI6NDN9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjIsInkiOi0wLjIyLCJ6Ijo1MH0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMSwieSI6LTAuMjIsInoiOjUxfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0wLjIyLCJ6Ijo1Mn0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xLCJ5IjotMC4yMiwieiI6NTN9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMiwieSI6LTAuMjIsInoiOjU0fSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi43NSwieSI6MC4zNywieiI6NjB9LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjY1LCJ5IjowLjM3LCJ6Ijo2MX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTUsInkiOjAuMzcsInoiOjYyfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU1LCJ5IjowLjM3LCJ6Ijo2M30seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS42NSwieSI6MC4zNywieiI6NjR9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuNzUsInkiOjAuMzcsInoiOjY1fSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy4zLCJ5IjowLjk2LCJ6Ijo3MH0seyJpZCI6InoyNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMiwieSI6MC45NiwieiI6NzF9LHsiaWQiOiJ6MjYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjEsInkiOjAuOTYsInoiOjcyfSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuOTYsInoiOjczfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjEsInkiOjAuOTYsInoiOjc0fSx7ImlkIjoiejI5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjIsInkiOjAuOTYsInoiOjc1fSx7ImlkIjoiejMwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjMsInkiOjAuOTYsInoiOjc2fSx7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotMS4zLCJ5IjoyLjU3LCJ6Ijo5MH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTAuMSwieSI6Mi41NywieiI6OTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4zLCJ5IjoyLjU3LCJ6Ijo5Mn1dfQ",
+      "zones": [
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "28-Card Pyramid",
+          "desc": "7 overlapping rows; pair exposed cards summing to 11 or matching J-J / Q-Q / K-K."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "24 cards in Stock; Draw 1 to Waste with 2 redeals."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard Pile",
+          "desc": "Cleared sum-to-11 and court pairs."
+        }
+      ]
+    }
+  }
+}

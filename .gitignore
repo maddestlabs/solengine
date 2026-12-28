@@ -1,0 +1,60 @@
+# Assets & prompt tooling
+assets/
+
+# Build and temporary output directories
+build/
+build-web/
+build-webgl/
+build-sollite/
+build-tui/
+bin/
+out/
+_site/
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+decks/*.bin
+decks/*.png
+
+# CMake & Ninja artifacts
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+.ninja_deps
+.ninja_log
+
+# Editor and IDE configurations
+.vscode/
+.vs/
+*.sln
+*.vcxproj*
+
+# OS specific artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python dev cache
+__pycache__/
+*.pyc
+
+# Compilation objects & debug symbols
+*.o
+*.obj
+*.d
+*.pdb
+*.lib
+
+# Local scratch, logs, and private notes
+xnotes/
+solver_verify.log
+
+# Local tooling scripts & data caches (keep only build/CI-required scripts)
+tools/*
+!tools/generate_games_manifest.py
+!tools/render_layout_svg.py
+!tools/sync_docs.py
+
+# Preserve bundled desktop WebGPU libraries
+!third_party/wgpu/lib/wgpu_native.dll
+!third_party/wgpu/lib/wgpu_native.dll.lib

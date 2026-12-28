@@ -1,0 +1,170 @@
+{
+  "spec": "card-layout/1",
+  "name": "Quadrille",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -4.56,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -3.42,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.28,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.14,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.8,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.8,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.8,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 20
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "quadrille",
+      "family": "Mount Olympus",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJRdWFkcmlsbGUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNC41NiwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuNDIsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjI4LCJ5IjotMC44LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS4xNCwieSI6LTAuOCwieiI6MTN9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMC44LCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjE0LCJ5IjotMC44LCJ6IjoxNX0seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjI4LCJ5IjotMC44LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjQyLCJ5IjotMC44LCJ6IjoxN30seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo0LjU2LCJ5IjotMC44LCJ6IjoxOH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjoyMH1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Fives Down (5->K)",
+          "desc": "Start with 5s as they appear; build down in suit to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Fives Down (5->K)",
+          "desc": "Start with 5s as they appear; build down in suit to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Fives Down (5->K)",
+          "desc": "Start with 5s as they appear; build down in suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Fives Down (5->K)",
+          "desc": "Start with 5s as they appear; build down in suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Sixes Up (6->J)",
+          "desc": "Start with 6s as they appear; build up in suit to Jack."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Sixes Up (6->J)",
+          "desc": "Start with 6s as they appear; build up in suit to Jack."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Sixes Up (6->J)",
+          "desc": "Start with 6s as they appear; build up in suit to Jack."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Sixes Up (6->J)",
+          "desc": "Start with 6s as they appear; build up in suit to Jack."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Sixes Up (6->J)",
+          "desc": "Start with 6s as they appear; build up in suit to Jack."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Sixes Up (6->J)",
+          "desc": "Start with 6s as they appear; build up in suit to Jack."
+        }
+      ]
+    }
+  }
+}

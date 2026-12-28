@@ -1,0 +1,154 @@
+{
+  "spec": "card-layout/1",
+  "name": "Push Pin",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -3.36,
+      "y": 0.88
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -2.24,
+      "y": 0.88,
+      "z": 1
+    },
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.62,
+      "y": -0.88,
+      "z": 2
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -1.12,
+      "y": 0.88,
+      "z": 2
+    },
+    {
+      "id": "z53",
+      "role": "stock",
+      "x": -0.62,
+      "y": -0.88,
+      "z": 2
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.88,
+      "z": 3
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.12,
+      "y": 0.88,
+      "z": 4
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.24,
+      "y": 0.88,
+      "z": 5
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 3.36,
+      "y": 0.88,
+      "z": 6
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "push_pin",
+      "family": "Accordion",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQdXNoIFBpbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjM2LCJ5IjowLjg4fSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI0LCJ5IjowLjg4LCJ6IjoxfSx7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNjIsInkiOi0wLjg4LCJ6IjoyfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjEyLCJ5IjowLjg4LCJ6IjoyfSx7ImlkIjoiejUzIiwicm9sZSI6InN0b2NrIiwieCI6LTAuNjIsInkiOi0wLjg4LCJ6IjoyfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC44OCwieiI6M30seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjEyLCJ5IjowLjg4LCJ6Ijo0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjQsInkiOjAuODgsInoiOjV9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My4zNiwieSI6MC44OCwieiI6Nn1dfQ",
+      "zones": [
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discarded",
+          "desc": "Removed cards that were sandwiched between two matching-suit or matching-rank cards."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)."
+        },
+        {
+          "id": "z53",
+          "index": 53,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to deal the next card onto the right end of the ribbon (0 redeals)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)."
+        }
+      ]
+    }
+  }
+}

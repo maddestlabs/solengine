@@ -1,0 +1,200 @@
+{
+  "spec": "card-layout/1",
+  "name": "Dutch Solitaire",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -2.28,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -1.14,
+      "y": -1.57,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -1.57,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -1.57,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -1.57,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.03,
+      "z": 24
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 1.57,
+      "z": 25
+    },
+    {
+      "id": "z11",
+      "role": "stock",
+      "x": -1.14,
+      "y": 1.57,
+      "z": 26
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "dutch_solitaire",
+      "family": "Carpet",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJEdXRjaCBTb2xpdGFpcmUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi4yOCwieSI6LTEuNTcsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjE0LCJ5IjotMS41NywieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMS41NywieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4xNCwieSI6LTEuNTcsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjgsInkiOi0xLjU3LCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC4wMywieiI6MjB9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuMDMsInoiOjIxfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC4wMywieiI6MjJ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC4wMywieiI6MjN9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC4wMywieiI6MjR9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjoxLjU3LCJ6IjoyNX0seyJpZCI6InoxMSIsInJvbGUiOiJzdG9jayIsIngiOi0xLjE0LCJ5IjoxLjU3LCJ6IjoyNn1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "5 Foundations (Aces)",
+          "desc": "Pre-seeded with 5 Aces; build UP or DOWN +-1 rank regardless of suit."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "5 Foundations (Aces)",
+          "desc": "Pre-seeded with 5 Aces; build UP or DOWN +-1 rank regardless of suit."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "5 Foundations (Aces)",
+          "desc": "Pre-seeded with 5 Aces; build UP or DOWN +-1 rank regardless of suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "5 Foundations (Aces)",
+          "desc": "Pre-seeded with 5 Aces; build UP or DOWN +-1 rank regardless of suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "5 Foundations (Aces)",
+          "desc": "Pre-seeded with 5 Aces; build UP or DOWN +-1 rank regardless of suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T1",
+          "role": "tableau",
+          "name": "6 Tableau Piles (10 Each)",
+          "desc": "Build UP or DOWN +-1 rank regardless of suit (single cards only); any card fills empty."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T2",
+          "role": "tableau",
+          "name": "6 Tableau Piles (10 Each)",
+          "desc": "Build UP or DOWN +-1 rank regardless of suit (single cards only); any card fills empty."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T3",
+          "role": "tableau",
+          "name": "6 Tableau Piles (10 Each)",
+          "desc": "Build UP or DOWN +-1 rank regardless of suit (single cards only); any card fills empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T4",
+          "role": "tableau",
+          "name": "6 Tableau Piles (10 Each)",
+          "desc": "Build UP or DOWN +-1 rank regardless of suit (single cards only); any card fills empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T5",
+          "role": "tableau",
+          "name": "6 Tableau Piles (10 Each)",
+          "desc": "Build UP or DOWN +-1 rank regardless of suit (single cards only); any card fills empty."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T6",
+          "role": "tableau",
+          "name": "6 Tableau Piles (10 Each)",
+          "desc": "Build UP or DOWN +-1 rank regardless of suit (single cards only); any card fills empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "STK",
+          "role": "stock",
+          "name": "Waste & Stock",
+          "desc": "39 cards in Stock; draw 1 to Waste (0 redeals)."
+        }
+      ]
+    }
+  }
+}

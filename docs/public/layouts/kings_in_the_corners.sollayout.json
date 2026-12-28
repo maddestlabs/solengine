@@ -1,0 +1,305 @@
+{
+  "spec": "card-layout/1",
+  "name": "Kings in the Corners",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 3.07,
+      "y": 0.0,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -2.35,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -2.35,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -2.35,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -2.35,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.78,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.78,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.78,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.78,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.78,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.78,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.78,
+      "z": 30
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -3.07,
+      "y": -2.35,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.78,
+      "z": 31
+    },
+    {
+      "id": "z17",
+      "role": "stock",
+      "x": -3.07,
+      "y": -0.78,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.35,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.35,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.35,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.35,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "kings_in_the_corners",
+      "family": "Four Seasons",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJLaW5ncyBpbiB0aGUgQ29ybmVycyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuMDcsInkiOjAuMCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0yLjM1LCJ6IjoyMH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTIuMzUsInoiOjIxfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0yLjM1LCJ6IjoyMn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMi4zNSwieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0wLjc4LCJ6IjoyNH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTAuNzgsInoiOjI1fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0wLjc4LCJ6IjoyNn0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMC43OCwieiI6Mjd9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuNzgsInoiOjI4fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC43OCwieiI6Mjl9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuNzgsInoiOjMwfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy4wNywieSI6LTIuMzUsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjc4LCJ6IjozMX0seyJpZCI6InoxNyIsInJvbGUiOiJzdG9jayIsIngiOi0zLjA3LCJ5IjotMC43OCwieiI6MzF9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjoyLjM1LCJ6IjozMn0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjIuMzUsInoiOjMzfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjoyLjM1LCJ6IjozNH0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6Mi4zNSwieiI6MzV9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared 10s and A-9 pairs totaling 10."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "Z18",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "STK",
+          "role": "stock",
+          "name": "Active Card & Stock",
+          "desc": "Drag the active card into a legal empty slot. Once the grid fills (or Stock empties), clear 10s and sum-to-10 pairs."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T16",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Slots)",
+          "desc": "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,490 @@
+{
+  "spec": "card-layout/1",
+  "name": "Grandfather",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -10.83,
+      "y": -0.91,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -9.69,
+      "y": -0.91,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.91,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.91,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.91,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 10.83,
+      "y": -0.91,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -10.83,
+      "y": 0.91,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -9.69,
+      "y": 0.91,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -8.55,
+      "y": 0.91,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -7.41,
+      "y": 0.91,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.91,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.91,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.91,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.91,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.91,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.91,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.91,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.91,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.91,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.91,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.91,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.91,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 7.41,
+      "y": 0.91,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 8.55,
+      "y": 0.91,
+      "z": 47,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 9.69,
+      "y": 0.91,
+      "z": 48,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 10.83,
+      "y": 0.91,
+      "z": 49,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "grandfather",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJHcmFuZGZhdGhlciIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotMTAuODMsInkiOi0wLjkxLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTkuNjksInkiOi0wLjkxLCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMC45MSwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OC41NSwieSI6LTAuOTEsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjkuNjksInkiOi0wLjkxLCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxMC44MywieSI6LTAuOTEsInoiOjIzfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xMC44MywieSI6MC45MSwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOS42OSwieSI6MC45MSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOC41NSwieSI6MC45MSwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNy40MSwieSI6MC45MSwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuMjcsInkiOjAuOTEsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjEzLCJ5IjowLjkxLCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC45MSwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOTEsInoiOjM3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjkxLCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC45MSwieiI6MzksImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC45MSwieiI6NDAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC45MSwieiI6NDEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC45MSwieiI6NDIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC45MSwieiI6NDMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS4xMywieSI6MC45MSwieiI6NDQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni4yNywieSI6MC45MSwieiI6NDUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ny40MSwieSI6MC45MSwieiI6NDYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6OC41NSwieSI6MC45MSwieiI6NDcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6OS42OSwieSI6MC45MSwieiI6NDgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MTAuODMsInkiOjAuOTEsInoiOjQ5LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "84 cards in Stock; draw 1 to Waste (1 redeal, 2 passes total)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build down in suit from King to Ace."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build down in suit from King to Ace."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build down in suit from King to Ace."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build down in suit from King to Ace."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Tableau (20 Piles)",
+          "desc": "Start with 1 card each (max 2 cards per pile from Waste); empty piles auto-refill from Waste/Stock."
+        }
+      ]
+    }
+  }
+}

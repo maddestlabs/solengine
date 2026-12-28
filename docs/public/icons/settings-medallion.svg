@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="sol" cx="40%" cy="36%" r="68%">
+      <stop offset="0%" stop-color="#322c26"/>
+      <stop offset="55%" stop-color="#1d1915"/>
+      <stop offset="100%" stop-color="#110e0b"/>
+    </radialGradient>
+    <linearGradient id="sol_bezel" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#f0cc5c"/>
+      <stop offset="50%" stop-color="#c79e38"/>
+      <stop offset="100%" stop-color="#75571f"/>
+    </linearGradient>
+    <filter id="sol_shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#0a0805" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <g filter="url(#sol_shadow)">
+    <circle cx="64" cy="64" r="56.0" fill="#523d15" stroke="#75571f" stroke-width="2"/>
+    <circle cx="64" cy="64" r="51.52" fill="none" stroke="url(#sol_bezel)" stroke-width="3.2"/>
+    <circle cx="64" cy="64" r="45.92" fill="none" stroke="#523d15" stroke-width="1.8"/>
+  </g>
+  <circle cx="112.72" cy="64.00" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64.00" cy="112.72" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="15.28" cy="64.00" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64.00" cy="15.28" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64" cy="64" r="39.20" fill="url(#sol)"/>
+  <circle cx="64" cy="64" r="29.79" fill="none" stroke="#0a0806" stroke-opacity="0.38" stroke-width="1.4"/>
+  <circle cx="64" cy="64" r="28.62" fill="none" stroke="#f0cc5c" stroke-opacity="0.22" stroke-width="1.0"/>
+  <g transform="translate(11.16,11.16) scale(0.2150)" opacity="0.78">
+    <polygon points="312.02,140.70 221.94,140.70 229.60,159.20" fill="#0a0805"/>
+    <polygon points="312.02,140.70 229.60,159.20 300.00,159.20" fill="#0a0805"/>
+    <polygon points="300.00,159.20 229.60,159.20 237.26,177.70" fill="#0a0805"/>
+    <polygon points="300.00,159.20 237.26,177.70 287.98,177.70" fill="#0a0805"/>
+    <polygon points="221.94,140.70 184.70,177.94 203.20,185.60" fill="#0a0805"/>
+    <polygon points="221.94,140.70 203.20,185.60 229.60,159.20" fill="#0a0805"/>
+    <polygon points="229.60,159.20 203.20,185.60 221.70,193.26" fill="#0a0805"/>
+    <polygon points="229.60,159.20 221.70,193.26 237.26,177.70" fill="#0a0805"/>
+    <polygon points="184.70,177.94 184.70,241.03 203.20,229.60" fill="#0a0805"/>
+    <polygon points="184.70,177.94 203.20,229.60 203.20,185.60" fill="#0a0805"/>
+    <polygon points="203.20,185.60 203.20,229.60 221.70,218.17" fill="#0a0805"/>
+    <polygon points="203.20,185.60 221.70,218.17 221.70,193.26" fill="#0a0805"/>
+    <polygon points="184.70,241.03 290.30,293.83 308.80,282.40" fill="#0a0805"/>
+    <polygon points="184.70,241.03 308.80,282.40 203.20,229.60" fill="#0a0805"/>
+    <polygon points="203.20,229.60 308.80,282.40 327.30,270.97" fill="#0a0805"/>
+    <polygon points="203.20,229.60 327.30,270.97 221.70,218.17" fill="#0a0805"/>
+    <polygon points="290.30,293.83 290.30,318.74 308.80,326.40" fill="#0a0805"/>
+    <polygon points="290.30,293.83 308.80,326.40 308.80,282.40" fill="#0a0805"/>
+    <polygon points="308.80,282.40 308.80,326.40 327.30,334.06" fill="#0a0805"/>
+    <polygon points="308.80,282.40 327.30,334.06 327.30,270.97" fill="#0a0805"/>
+    <polygon points="290.30,318.74 274.74,334.30 282.40,352.80" fill="#0a0805"/>
+    <polygon points="290.30,318.74 282.40,352.80 308.80,326.40" fill="#0a0805"/>
+    <polygon points="308.80,326.40 282.40,352.80 290.06,371.30" fill="#0a0805"/>
+    <polygon points="308.80,326.40 290.06,371.30 327.30,334.06" fill="#0a0805"/>
+    <polygon points="274.74,334.30 199.97,334.30 212.00,352.80" fill="#0a0805"/>
+    <polygon points="274.74,334.30 212.00,352.80 282.40,352.80" fill="#0a0805"/>
+    <polygon points="282.40,352.80 212.00,352.80 224.03,371.30" fill="#0a0805"/>
+    <polygon points="282.40,352.80 224.03,371.30 290.06,371.30" fill="#0a0805"/>
+  </g>
+  <g transform="translate(8.96,8.96) scale(0.2150)">
+    <polygon points="312.02,140.70 221.94,140.70 229.60,159.20" fill="#ffea9a" stroke="#ffea9a" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="312.02,140.70 229.60,159.20 300.00,159.20" fill="#fde385" stroke="#fde385" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="300.00,159.20 229.60,159.20 237.26,177.70" fill="#f8cd47" stroke="#f8cd47" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="300.00,159.20 237.26,177.70 287.98,177.70" fill="#f6bd38" stroke="#f6bd38" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="221.94,140.70 184.70,177.94 203.20,185.60" fill="#ffea9a" stroke="#ffea9a" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="221.94,140.70 203.20,185.60 229.60,159.20" fill="#fde385" stroke="#fde385" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="229.60,159.20 203.20,185.60 221.70,193.26" fill="#f6b732" stroke="#f6b732" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="229.60,159.20 221.70,193.26 237.26,177.70" fill="#f4a624" stroke="#f4a624" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="184.70,177.94 184.70,241.03 203.20,229.60" fill="#fcdd75" stroke="#fcdd75" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="184.70,177.94 203.20,229.60 203.20,185.60" fill="#fad661" stroke="#fad661" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="203.20,185.60 203.20,229.60 221.70,218.17" fill="#f39f1e" stroke="#f39f1e" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="203.20,185.60 221.70,218.17 221.70,193.26" fill="#ee8f17" stroke="#ee8f17" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="184.70,241.03 290.30,293.83 308.80,282.40" fill="#f9d04e" stroke="#f9d04e" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="184.70,241.03 308.80,282.40 203.20,229.60" fill="#f7c63f" stroke="#f7c63f" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="203.20,229.60 308.80,282.40 327.30,270.97" fill="#ea8915" stroke="#ea8915" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="203.20,229.60 327.30,270.97 221.70,218.17" fill="#e37913" stroke="#e37913" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="290.30,293.83 290.30,318.74 308.80,326.40" fill="#f6bb35" stroke="#f6bb35" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="290.30,293.83 308.80,326.40 308.80,282.40" fill="#f5ae2b" stroke="#f5ae2b" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="308.80,282.40 308.80,326.40 327.30,334.06" fill="#df7312" stroke="#df7312" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="308.80,282.40 327.30,334.06 327.30,270.97" fill="#d5640f" stroke="#d5640f" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="290.30,318.74 274.74,334.30 282.40,352.80" fill="#f3a321" stroke="#f3a321" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="290.30,318.74 282.40,352.80 308.80,326.40" fill="#f19718" stroke="#f19718" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="308.80,326.40 282.40,352.80 290.06,371.30" fill="#ce5e0f" stroke="#ce5e0f" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="308.80,326.40 290.06,371.30 327.30,334.06" fill="#bc510d" stroke="#bc510d" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="274.74,334.30 199.97,334.30 212.00,352.80" fill="#ec8c16" stroke="#ec8c16" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="274.74,334.30 212.00,352.80 282.40,352.80" fill="#e68114" stroke="#e68114" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="282.40,352.80 212.00,352.80 224.03,371.30" fill="#b54b0c" stroke="#b54b0c" stroke-width="0.4" stroke-linejoin="miter"/>
+    <polygon points="282.40,352.80 224.03,371.30 290.06,371.30" fill="#af460b" stroke="#af460b" stroke-width="0.4" stroke-linejoin="miter"/>
+  </g>
+</svg>

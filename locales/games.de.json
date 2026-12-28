@@ -1,0 +1,410 @@
+{
+  "klondike_draw_1": {
+    "name": "Klondike (1 Ziehen)",
+    "description": "Der Klassiker. Absteigend in wechselnden Farben bauen; einzelne Karten ziehen."
+  },
+  "klondike_draw_3": {
+    "name": "Klondike (3 Ziehen)",
+    "description": "Turnierstandard. Drei Karten pro Zug mit unbegrenztem Durchlauf."
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Offenes Strategiespiel mit 4 Freizellen; fast jedes Spiel ist lösbar."
+  },
+  "spider_1_suit": {
+    "name": "Spider (1 Farbe)",
+    "description": "Entspannte Einstiegsvariante nur mit Pik; komplette König-bis-Ass-Reihen bilden."
+  },
+  "spider_2_suits": {
+    "name": "Spider (2 Farben)",
+    "description": "Ausgewogene Herausforderung mit Pik und Herz aus zwei Decks."
+  },
+  "spider_4_suits": {
+    "name": "Spider (4 Farben)",
+    "description": "Das klassische Spider mit allen vier Farben aus zwei Decks."
+  },
+  "golf": {
+    "name": "Golf",
+    "description": "Räume 7 Spalten ab, indem du Karten mit ±1 Rang auf den Ablagestapel spielst."
+  },
+  "tripeaks": {
+    "name": "TriPeaks",
+    "description": "Räume drei Gipfel in Ketten von ±1 Rang ab (König verbindet mit Ass)."
+  },
+  "pyramid": {
+    "name": "Pyramide",
+    "description": "Entferne freie Kartenpaare mit Summe 13; Könige zählen allein 13."
+  },
+  "yukon": {
+    "name": "Yukon",
+    "description": "Bewege beliebige offene Kartengruppen; baue absteigend in wechselnden Farben."
+  },
+  "canfield": {
+    "name": "Canfield",
+    "description": "Casino-Klassiker mit 13er-Reserve und umlaufenden Ablagestapeln."
+  },
+  "forty_thieves": {
+    "name": "Vierzig Räuber",
+    "description": "Anspruchsvolle Doppeldeck-Patience; farbrein Karte für Karte abwärts bauen."
+  },
+  "bakers_dozen": {
+    "name": "Bäckerdutzend",
+    "description": "13 offene Spalten mit Königen ganz unten; farbunabhängig abwärts bauen."
+  },
+  "aces_up": {
+    "name": "Asse Hoch",
+    "description": "Entferne niedrigere Karten gleicher Farbe, bis nur die vier Asse bleiben."
+  },
+  "accordion": {
+    "name": "Akkordeon",
+    "description": "Schiebe das ganze Deck auf einen Stapel zusammen (1 oder 3 Schritte nach links)."
+  },
+  "clock": {
+    "name": "Uhr-Patience",
+    "description": "Ordne alle Karten ihrem Zifferblattplatz zu, bevor der vierte König erscheint."
+  },
+  "scorpion": {
+    "name": "Skorpion",
+    "description": "Wie Spider, aber mit frei verschiebbaren offenen Gruppen; farbreine Folgen bilden."
+  },
+  "black_hole": {
+    "name": "Schwarzes Loch",
+    "description": "Räume 17 Fächer auf das Pik-Ass ab, jeweils ±1 Rang."
+  },
+  "scoundrel": {
+    "name": "Scoundrel",
+    "description": "Dungeon-Solitär mit 44 Karten. Pik/Kreuz sind Monster, Karo Waffen, Herz Heiltränke. Überlebe den Stapel!"
+  },
+  "bakers_game": {
+    "name": "Bakers Game",
+    "description": "Historischer Vorgänger von FreeCell. Streng farbreines Anlegen auf dem Tableau; reine Strategie."
+  },
+  "beleaguered_castle": {
+    "name": "Belagerte Burg",
+    "description": "Viktorianischer Klassiker mit offenen Karten. 4 Asse starten auf Ablagen; 8 Reihen à 6 Karten; absteigend ohne Farbzwang."
+  },
+  "eight_off": {
+    "name": "Eight Off",
+    "description": "8 freie Zellen (4 vorbelegt). Absteigend in derselben Farbe anlegen; nur Könige dürfen in leere Spalten."
+  },
+  "calculation": {
+    "name": "Berechnung",
+    "description": "Reiner Strategieklassiker. Baue 4 farbunabhängige Ablagen in Schritten von +1, +2, +3 und +4 bis zum König über 4 Hilfsstapel."
+  },
+  "double_klondike": {
+    "name": "Doppel-Klondike",
+    "description": "Klondike mit zwei Decks, 9 abgestuften Spalten und 8 Ablagen. Wechselnde Farben; nur Könige auf Lücken; 3er-Zug unbegrenzt."
+  },
+  "seahaven_towers": {
+    "name": "Seahaven Towers",
+    "description": "10 Spalten à 5 Karten, 4 freie Zellen (2 belegt). Farbrein absteigend anlegen; nur Könige in leere Spalten."
+  },
+  "russian_solitaire": {
+    "name": "Russisches Solitär",
+    "description": "Anspruchsvoller Yukon-Verwandter. Jeder offene Stapel ist beweglich, aber angelegt wird streng farbrein."
+  },
+  "memory": {
+    "name": "Memory",
+    "description": "24-Karten-Memory (9 bis Ass, 12 Paare) im 8×3-Raster. Decke Paare gleichen Rangs auf."
+  },
+  "klondike_vegas": {
+    "name": "Klondike (Vegas)",
+    "description": "Las-Vegas-Casino-Klondike. Einsatz $52, $5 pro Karte auf der Ablage; nur 1 Durchlauf (1er-Zug, keine Neuausteilung)."
+  },
+  "poker_squares": {
+    "name": "Poker-Quadrat",
+    "description": "Klassisches 5×5-Poker-Puzzle. Platziere 25 Karten für 10 Pokerhände (5 Zeilen + 5 Spalten); erreiche 100+ Punkte."
+  },
+  "spiderette": {
+    "name": "Spiderette",
+    "description": "Kompaktes 1-Deck-Spider auf 7 Klondike-Spalten. Bilde farbreine absteigende Reihen von König bis Ass."
+  },
+  "clock_patience": {
+    "name": "Uhr-Patience",
+    "description": "Klassische 12-Stunden-Patience. Schiebe jede Karte unter ihre Stunde (A=1..D=12, K=Mitte), bevor der 4. König erscheint."
+  },
+  "flower_garden": {
+    "name": "Blumengarten",
+    "description": "Viktorianischer Klassiker. 6 Blumenbeete à 6 Karten plus ein offener Strauß aus 16 jederzeit spielbaren Karten."
+  },
+  "la_belle_lucie": {
+    "name": "La Belle Lucie",
+    "description": "18 Kartenfächer. Farbrein absteigend anlegen; nur oberste Karten sind beweglich; leere Plätze bleiben leer."
+  },
+  "crescent": {
+    "name": "Halbmond",
+    "description": "16 offene Stapel à 6 Karten um 4 aufsteigende und 4 absteigende Ablagen. Anlegen ±1 farbrein (K↔A); bis zu 3 Rotationen."
+  },
+  "gaps": {
+    "name": "Lücken (Montana)",
+    "description": "Klassisches 4×13-Rasterpuzzle. Verschiebe Karten in Lücken für farbreine Reihen von 2 bis König; 2 Teil-Neuausteilungen."
+  },
+  "monte_carlo": {
+    "name": "Monte Carlo",
+    "description": "Beliebtes 5×5-Paarspiel. Entferne benachbarte (auch diagonale) Paare gleichen Rangs; klicke den Vorrat zum Aufrücken."
+  },
+  "penguin": {
+    "name": "Pinguin",
+    "description": "David Parletts offener Zell-Klassiker. 7 freie Zellen, dynamischer Basisrang und zyklische farbreine Reihen."
+  },
+  "bisley": {
+    "name": "Bisley",
+    "description": "Englischer Doppel-Ablage-Klassiker. 4 Asse steigen und 4 Könige fallen farbrein aufeinander zu über 13 offene Spalten."
+  },
+  "cruel": {
+    "name": "Grausam",
+    "description": "Offenes Puzzle mit 4 Start-Assen, 12 Stapeln à 4, farbreinem Anlegen und unbegrenzten ungemischten 4er-Neuausteilungen."
+  },
+  "easthaven": {
+    "name": "Easthaven",
+    "description": "Klondike-Regeln mit Spider-Nachzug. Ein Klick auf den Vorrat verteilt je eine Karte auf alle 7 Spalten."
+  },
+  "osmosis": {
+    "name": "Osmose",
+    "description": "Die oberste Ablage nimmt jede Karte ihrer Farbe; jede untere Zeile darf nur Ränge aufnehmen, die darüber schon liegen. 3er-Zug."
+  },
+  "giza": {
+    "name": "Gizeh",
+    "description": "Offene Pyramiden-Variante. Alle 24 Reservekarten liegen sichtbar in 8 Spalten à 3; bilde Paare mit Summe 13."
+  },
+  "wasp": {
+    "name": "Wespe",
+    "description": "Entspannte Skorpion-Variante. Farbrein absteigend anlegen; jeder offene Stapel bewegt sich; jede Karte füllt Lücken."
+  },
+  "alaska": {
+    "name": "Alaska",
+    "description": "Yukon-Variante. Auf- oder absteigend in derselben Farbe anlegen; jeder offene Stapel bewegt sich; nur Könige auf Lücken."
+  },
+  "bowling_solitaire": {
+    "name": "Bowling-Solitär",
+    "description": "Sid Sacksons 10-Frame-Klassiker. Wähle 1–3 benachbarte Pins, deren Summe mod 10 deiner Ballkarte entspricht. Erreiche 100+!"
+  },
+  "miss_milligan": {
+    "name": "Miss Milligan",
+    "description": "2-Deck-Klassiker mit Zwischenspeicher. 8 offene Spalten; ist der Vorrat leer, öffnet sich die Web-Tasche für Stapel."
+  },
+  "black_hole_infinite": {
+    "name": "Schwarzes Loch Unendlich",
+    "description": "Generatives Schwarzes Loch pro Seed mit einzigartigen Orbits, Spiralen und Kaskaden aus 51 offenen Karten (±1 Rang)."
+  },
+  "card_mahjong_infinite": {
+    "name": "Karten-Mahjong Unendlich",
+    "description": "Generatives 3D-Karten-Mahjong pro Seed. Kombiniere freie Paare gleichen Rangs von oben nach unten."
+  },
+  "tri_peaks_infinite": {
+    "name": "TriPeaks Unendlich",
+    "description": "Generatives TriPeaks pro Seed mit einzigartigen Gipfeln, Tälern und Wellen. Spiele freie Karten ±1 Rang (K↔A)."
+  },
+  "aces_and_kings": {
+    "name": "Asse und Könige",
+    "description": "Taktisches 2-Deck-Spiel. Baue 4 Ablagen von A bis K und 4 von K bis A farbunabhängig mit zwei 13er-Reserven."
+  },
+  "free_table": {
+    "name": "Freier Tisch",
+    "description": "Karten-Sandbox für Puristen. Erzeuge bis zu 5 Decks & Joker, verschiebe Stapel, wende, mische und ordne Karten frei."
+  },
+  "solitaire_forge": {
+    "name": "Solitär-Schmiede",
+    "description": "Prozeduraler Generator für einzigartige Layouts und Regeln pro Seed — konstruktiv zu 100 % lösbar."
+  },
+  "double_easthaven": {
+    "name": "Doppel-Easthaven",
+    "description": "2-Deck-Easthaven (Gypsy). 8 Spalten à 3 Karten; Farbwechsel; jede Karte in Lücken; Vorrat teilt auf alle Spalten aus."
+  },
+  "elevens": {
+    "name": "Elfen",
+    "description": "3×3-Summenpuzzle. Kombiniere Paare mit Summe 11 (A+10..5+6) oder entferne das Trio B-D-K gemeinsam."
+  },
+  "forty_and_eight": {
+    "name": "Vierzig und Acht",
+    "description": "2-Deck-Bruder von Vierzig Räuber mit 8 Spalten à 5 Karten und 1 Neuausteilung. Farbrein einzeln anlegen; jede Karte auf Lücken."
+  },
+  "intelligence": {
+    "name": "Intelligenz",
+    "description": "18 Dreier-Fächer mit zwei Decks. Farbrein auf- oder absteigend; leere Fächer füllen sich mit 3 Karten; 2 Neuausteilungen."
+  },
+  "mrs_mop": {
+    "name": "Mrs. Mop",
+    "description": "Charles Jewells offenes 2-Deck-Spider. Alle 104 Karten liegen offen in 13 Spalten à 8, ohne Vorrat."
+  },
+  "simple_simon": {
+    "name": "Simple Simon",
+    "description": "Beliebtes offenes 1-Deck-Spider ohne Vorrat. Alle 52 Karten liegen offen auf 10 Spalten."
+  },
+  "thieves_of_egypt": {
+    "name": "Diebe von Ägypten",
+    "description": "2-Deck-Pyramiden-Hybrid auf 10 Spalten. Farbwechsel; nur Könige auf Lücken; 1er-Zug mit 1 Neuausteilung."
+  },
+  "will_o_the_wisp": {
+    "name": "Irrlicht",
+    "description": "Kompaktes 1-Deck-Spider auf 7 Spalten à 3 Karten; teile 7er-Reihen aus dem 31-Karten-Vorrat aus."
+  },
+  "fourteens": {
+    "name": "Vierzehn",
+    "description": "Offenes Summenpuzzle auf 12 Spalten. Entferne oberste Paare mit Summe 14 (K+A, D+2, B+3, 10+4, 9+5, 8+6, 7+7)."
+  },
+  "napoleons_tomb": {
+    "name": "Napoleons Grab",
+    "description": "Radiales 1-Deck-Solitär. Baue das zentrale Grab von 6 bis Ass (zyklisch) und 4 Ecken von 7 bis König über 4 Hilfszellen."
+  },
+  "thirteens": {
+    "name": "Dreizehn",
+    "description": "Klassisches 5×2-Additions-Solitär. Kombiniere Karten mit Summe 13 oder entferne Könige einzeln."
+  },
+  "windmill": {
+    "name": "Windmühle",
+    "description": "2-Deck-Klassiker. Baue die Mitte bis 52 Karten aufwärts (K→A) und 4 Ecken von König bis Ass aus 8 Flügeln."
+  },
+  "sir_tommy": {
+    "name": "Sir Tommy",
+    "description": "Das älteste dokumentierte Solitär (1870). Baue 4 farbunabhängige Ablagen von Ass bis König über 4 freie Hilfsstapel."
+  },
+  "sultan": {
+    "name": "Sultan",
+    "description": "Der Herzkönig ruht in der Mitte; umgib ihn mit 8 Damen durch farbreines Aufbauen der anderen Könige und des Herz-Asses (2 Neuausteilungen)."
+  },
+  "terrace": {
+    "name": "Terrasse",
+    "description": "4 zyklische Ablagen ab Basisrang, 11-Karten-Reserve und 6 Spalten mit Farbwechsel (ohne Neuausteilung)."
+  },
+  "algerian": {
+    "name": "Algerisch",
+    "description": "Klassische 2-Deck-Patience (1905). 4 Ablagen auf- und 4 absteigend nach Farbe; 8 Stapel ±1 nach Farbe und 6 Reserven."
+  },
+  "alhambra": {
+    "name": "Alhambra",
+    "description": "Zwei Decks: 4 Asse auf- und 4 Könige absteigend nach Farbe aus 8 Vierer-Reserven und Ablage (±1 zyklisch; 2 Neuausteilungen)."
+  },
+  "cribbage_squares": {
+    "name": "Cribbage-Quadrat",
+    "description": "Klassisches 4×4-Cribbage-Puzzle. Platziere 16 Karten, decke die 17. Startkarte auf und erziele 61+ Punkte in 8 Händen."
+  },
+  "streets_and_alleys": {
+    "name": "Straßen und Gassen",
+    "description": "Belagerte Burg mit eingemischten Assen im Tableau. Grabe die Asse frei und baue die Ablagen farbrein auf."
+  },
+  "josephine": {
+    "name": "Josephine",
+    "description": "Wie Vierzig Räuber, erlaubt aber das gemeinsame Verschieben geordneter farbreiner Reihen."
+  },
+  "king_albert": {
+    "name": "König Albert",
+    "description": "Offenes 1-Deck-Klondike auf 9 Spalten plus 7-Karten-Reserve; Einzelzüge; jede Karte darf auf leere Spalten."
+  },
+  "perpetual_motion": {
+    "name": "Perpetuum Mobile",
+    "description": "Teile 4 Karten aus und staple gleiche Ränge nach links. Vier Gleiche werden entfernt; unbegrenzte ungemischte Neuausteilungen."
+  },
+  "relaxed_pyramid": {
+    "name": "Entspannte Pyramide",
+    "description": "Milde Pyramiden-Variante. Gewinne, sobald alle 28 Pyramidenkarten entfernt sind — mit unbegrenzten Neuausteilungen."
+  },
+  "saratoga_canfield": {
+    "name": "Saratoga Canfield",
+    "description": "Originale Casino-Regeln von 1890. Einsatz $52, $5 pro Ablagekarte; 1 Durchlauf (3er-Zug)."
+  },
+  "shamrocks": {
+    "name": "Kleeblätter",
+    "description": "18 offene Fächer (max. 3 Karten). Auf- oder absteigend ohne Farbzwang anlegen; leere Plätze bleiben leer."
+  },
+  "tuts_tomb": {
+    "name": "Tutanchamuns Grab",
+    "description": "Der Pikkönig krönt die Pyramide; 3er-Zug mit unbegrenzten Neuausteilungen; entferne Paare mit Summe 13."
+  },
+  "fifty_two_card_pickup": {
+    "name": "52 Heb-Auf",
+    "description": "Der berüchtigte Streich digitalisiert: Alle 52 Karten fallen verstreut auf den Tisch und müssen einzeln eingesammelt werden."
+  },
+  "agnes_sorel": {
+    "name": "Agnès Sorel",
+    "description": "Offenes 7-Spalten-Dreieck mit zufälligem Basisrang. Absteigend in gleicher Kartenfarbe (A→K); Lücken bleiben leer; keine Neuausteilung."
+  },
+  "ali_baba": {
+    "name": "Ali Baba",
+    "description": "1-Deck-Vierzig-Räuber auf 10 Spalten à 4. Farbreine Reihen gemeinsam verschieben; jede Karte auf Lücken; 1er-Zug."
+  },
+  "all_in_a_row": {
+    "name": "Alle in einer Reihe",
+    "description": "Offenes Golf ohne Vorrat (13 Spalten à 4 offen). Starte mit beliebiger freier Karte und räume alles ±1 (K↔A)."
+  },
+  "buffalo_bill": {
+    "name": "Buffalo Bill",
+    "description": "David Parletts offene 2-Deck-Patience: 26 Vierer-Fächer und 8 Reservezellen. 4 Ablagen auf-, 4 absteigend nach Farbe."
+  },
+  "canister": {
+    "name": "Kanister",
+    "description": "Offene 1-Deck-Patience auf 8 Spalten ohne Vorrat. Absteigend farbunabhängig mit geordneten Reihen."
+  },
+  "demons_and_thieves": {
+    "name": "Dämonen und Diebe",
+    "description": "2-Deck-Hybrid aus Canfield und Vierzig Räuber: 8 zyklische Ablagen, 13er-Reserve, 4 Wechsel- und 5 Farbspalten."
+  },
+  "eight_by_eight": {
+    "name": "Acht mal Acht",
+    "description": "Offenes 8×8-Tableau mit zwei Decks (absteigend farbunabhängig) und abnehmendem Nachzug: erst 3, dann 2, dann 1."
+  },
+  "four_leaf_clovers": {
+    "name": "Vierblättriges Kleeblatt",
+    "description": "13 offene Vierer-Stapel und 1 durchgehende Ablage viermal von Ass bis König. Tableau ±1 zyklisch ohne Farbzwang."
+  },
+  "new_york": {
+    "name": "New York",
+    "description": "Strategische 2-Deck-Patience mit 3 wählbaren Ablagen. Zyklische Farb-Ablagen; 8 Spalten mit Farbwechsel; keine Neuausteilung."
+  },
+  "nines": {
+    "name": "Neunen",
+    "description": "3×3-Summen-Solitär auf 9. Entferne Paare mit Summe 9, einzelne 9er und 10-B-D-K-Quartette; Lücken füllen sich aus dem Vorrat."
+  },
+  "rainbow": {
+    "name": "Regenbogen",
+    "description": "Milder Canfield-Verwandter. Baue auf dem Tableau farbunabhängig absteigend; 1er-Zug ohne Neuausteilung."
+  },
+  "somerset": {
+    "name": "Somerset",
+    "description": "Offenes 1-Deck-Klondike auf 10 Spalten ohne Vorrat. Farbwechsel mit Einzelzügen; jede Karte darf auf Lücken."
+  },
+  "spiderette_one_suit": {
+    "name": "Spiderette (1 Farbe)",
+    "description": "Entspanntes 1-Farb-Spiderette: Alle 52 Karten sind Pik auf 7 Spalten. Bilde 4 komplette König-bis-Ass-Reihen."
+  },
+  "squadron": {
+    "name": "Geschwader",
+    "description": "Zugängliches Vierzig Räuber mit 3 Reservezellen und 10 Spalten à 4. Farbrein einzeln anlegen; 1er-Zug ohne Neuausteilung."
+  },
+  "st_helena": {
+    "name": "St. Helena",
+    "description": "4 Könige fallen und 4 Asse steigen farbrein inmitten von 12 offenen Stapeln (±1 ohne Farbzwang). 2 ungemischte Neuausteilungen."
+  },
+  "triple_freecell": {
+    "name": "Dreifach-FreeCell",
+    "description": "Großes 3-Deck-FreeCell (156 Karten): 10 freie Zellen, 12 Ablagen und 13 offene Spalten à 12 Karten."
+  },
+  "triple_klondike": {
+    "name": "Dreifach-Klondike",
+    "description": "3-Deck-Klondike (156 Karten) im 13-Spalten-Dreieck, 12 Ablagen, nur Könige auf Lücken und unbegrenzter 1er-Zug."
+  },
+  "variegated_canfield": {
+    "name": "Buntes Canfield",
+    "description": "2-Deck-Canfield mit 8 Start-Assen, 13er-Reserve und 5 Farbwechsel-Spalten. 3er-Zug, 2 Neuausteilungen."
+  },
+  "auld_lang_syne": {
+    "name": "Auld Lang Syne",
+    "description": "Viktorianische Kuriosität: 4 Start-Asse steigen farbunabhängig; kein Tableau-Anlegen; teile 4 Karten zugleich aus."
+  },
+  "spiderette_two_suits": {
+    "name": "Spiderette (2 Farben)",
+    "description": "Ausgewogenes 2-Farb-Spiderette (Pik & Herz) auf 7 Spalten. Bilde 4 komplette König-bis-Ass-Reihen."
+  },
+  "archway": {
+    "name": "Torbogen",
+    "description": "David Parletts offene 2-Deck-Patience. 4 Asse auf- und 4 Könige absteigend nach Farbe aus 4 Spalten und 13 Reserven."
+  },
+  "backbone": {
+    "name": "Rückgrat",
+    "description": "Zwei Decks mit zwei schrägen Spalten unter einer Sperrkarte. Entferne erst die Sperrkarte und baue die 8 Rippen farbrein."
+  },
+  "tri_peaks": {
+    "name": "TriPeaks",
+    "description": "Schnelle Gipfel-Eliminierung. Lege Karten ±1 Rang auf die Basis ab; König-Ass-Übergang erlaubt."
+  }
+}

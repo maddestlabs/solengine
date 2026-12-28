@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="lib" cx="38%" cy="36%" r="68%">
+      <stop offset="0%" stop-color="#e08a57"/>
+      <stop offset="52%" stop-color="#b86638"/>
+      <stop offset="100%" stop-color="#6b381f"/>
+    </radialGradient>
+    <linearGradient id="lib_bezel" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#f0cc5c"/>
+      <stop offset="50%" stop-color="#c79e38"/>
+      <stop offset="100%" stop-color="#75571f"/>
+    </linearGradient>
+    <filter id="lib_shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#0a0805" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <g filter="url(#lib_shadow)">
+    <circle cx="64" cy="64" r="56.0" fill="#523d15" stroke="#75571f" stroke-width="2"/>
+    <circle cx="64" cy="64" r="51.52" fill="none" stroke="url(#lib_bezel)" stroke-width="3.2"/>
+    <circle cx="64" cy="64" r="45.92" fill="none" stroke="#523d15" stroke-width="1.8"/>
+  </g>
+  <circle cx="112.72" cy="64.00" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64.00" cy="112.72" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="15.28" cy="64.00" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64.00" cy="15.28" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64" cy="64" r="39.20" fill="url(#lib)"/>
+  <circle cx="64" cy="64" r="29.79" fill="none" stroke="#6b381f" stroke-opacity="0.38" stroke-width="1.4"/>
+  <circle cx="64" cy="64" r="28.62" fill="none" stroke="#ffeba3" stroke-opacity="0.22" stroke-width="1.0"/>
+  <g opacity="0.82">
+    <polygon points="44.75,56.25 59.75,51.25 64.75,78.75" fill="#0a0805"/>
+    <polygon points="44.75,56.25 64.75,78.75 49.75,83.75" fill="#0a0805"/>
+    <polygon points="56.25,47.25 73.25,47.25 73.25,77.25" fill="#0a0805"/>
+    <polygon points="56.25,47.25 73.25,77.25 56.25,77.25" fill="#0a0805"/>
+    <polygon points="65.50,53.75 85.75,58.25 79.75,87.25" fill="#0a0805"/>
+    <polygon points="65.50,53.75 79.75,87.25 59.50,82.75" fill="#0a0805"/>
+    <polygon points="73.75,64.25 71.75,76.75 67.25,69.50" fill="#0a0805"/>
+    <polygon points="73.75,64.25 78.25,71.50 71.75,76.75" fill="#0a0805"/>
+  </g>
+  <g>
+    <polygon points="42.00,53.50 57.00,48.50 62.00,76.00" fill="#8b7635" stroke="#8b7635" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="42.00,53.50 62.00,76.00 47.00,81.00" fill="#8b7635" stroke="#8b7635" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="53.50,44.50 70.50,44.50 70.50,74.50" fill="#f0cc5c" stroke="#f0cc5c" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="53.50,44.50 70.50,74.50 53.50,74.50" fill="#f0cc5c" stroke="#f0cc5c" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="62.75,51.00 83.00,55.50 77.00,84.50" fill="#f8dd83" stroke="#f8dd83" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="62.75,51.00 77.00,84.50 56.75,80.00" fill="#f8dd83" stroke="#f8dd83" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="71.00,61.50 69.00,74.00 64.50,66.75" fill="#ffeba3" stroke="#ffeba3" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="71.00,61.50 75.50,68.75 69.00,74.00" fill="#8b7635" stroke="#8b7635" stroke-width="0.35" stroke-linejoin="miter"/>
+  </g>
+</svg>

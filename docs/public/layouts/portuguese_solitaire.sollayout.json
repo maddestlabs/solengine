@@ -1,0 +1,327 @@
+{
+  "spec": "card-layout/1",
+  "name": "Portuguese Solitaire",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.74,
+      "y": -3.28,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.58,
+      "y": -3.28,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.58,
+      "y": -3.28,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.74,
+      "y": -3.28,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.67,
+      "y": -1.59,
+      "z": 20,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.89,
+      "y": -1.59,
+      "z": 21,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.89,
+      "y": -1.59,
+      "z": 22,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.67,
+      "y": -1.59,
+      "z": 23,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.67,
+      "y": 0.03,
+      "z": 24,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.89,
+      "y": 0.03,
+      "z": 25,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.89,
+      "y": 0.03,
+      "z": 26,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 2.67,
+      "y": 0.03,
+      "z": 27,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -2.67,
+      "y": 1.66,
+      "z": 28,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.89,
+      "y": 1.66,
+      "z": 29,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.89,
+      "y": 1.66,
+      "z": 30,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.67,
+      "y": 1.66,
+      "z": 31,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -2.67,
+      "y": 3.28,
+      "z": 32,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "portuguese_solitaire",
+      "family": "Baker's Dozen",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQb3J0dWd1ZXNlIFNvbGl0YWlyZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjc0LCJ5IjotMy4yOCwieiI6MTB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTgsInkiOi0zLjI4LCJ6IjoxMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU4LCJ5IjotMy4yOCwieiI6MTJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43NCwieSI6LTMuMjgsInoiOjEzfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjY3LCJ5IjotMS41OSwieiI6MjAsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC44OSwieSI6LTEuNTksInoiOjIxLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC44OSwieSI6LTEuNTksInoiOjIyLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi42NywieSI6LTEuNTksInoiOjIzLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjY3LCJ5IjowLjAzLCJ6IjoyNCwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC44OSwieSI6MC4wMywieiI6MjUsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC44OSwieSI6MC4wMywieiI6MjYsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi42NywieSI6MC4wMywieiI6MjcsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuNjcsInkiOjEuNjYsInoiOjI4LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjg5LCJ5IjoxLjY2LCJ6IjoyOSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjg5LCJ5IjoxLjY2LCJ6IjozMCwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjY3LCJ5IjoxLjY2LCJ6IjozMSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi42NywieSI6My4yOCwieiI6MzIsImZhbiI6WzAuMjIsMC4wXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau (1-13)",
+          "desc": "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces."
+        }
+      ]
+    }
+  }
+}

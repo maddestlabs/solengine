@@ -1,0 +1,345 @@
+{
+  "spec": "card-layout/1",
+  "name": "Beetle",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -5.13,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.8,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.8,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "beetle",
+      "family": "Spider",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCZWV0bGUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InN0b2NrIiwieCI6LTUuMTMsInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjg1LCJ5IjotMC44LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjIyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjIzfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgsInoiOjI1fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTksInkiOi0wLjgsInoiOjI2fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0wLjgsInoiOjI3fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS4xMywieSI6MC44LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC44LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC44LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjgsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOCwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjgsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuMTMsInkiOjAuOCwieiI6MzksImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to deal 1 face-up card onto each of the 10 Tableau columns (empty columns are allowed when dealing)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Completed King-to-Ace same-suit runs automatically move here."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns."
+        }
+      ]
+    }
+  }
+}

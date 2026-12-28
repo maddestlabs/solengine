@@ -1,0 +1,411 @@
+{
+  "spec": "card-layout/1",
+  "name": "Crescent",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.52,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.52,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.52,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.52,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -1.71,
+      "y": 1.05,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -0.57,
+      "y": 1.05,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 0.57,
+      "y": 1.05,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 1.71,
+      "y": 1.05,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -4.8,
+      "y": 1.22,
+      "rot": -22.0,
+      "z": 20
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -5.04,
+      "y": 0.48,
+      "rot": -19.1,
+      "z": 21
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -4.96,
+      "y": -0.27,
+      "rot": -16.1,
+      "z": 22
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -4.57,
+      "y": -0.99,
+      "rot": -13.2,
+      "z": 23
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.89,
+      "y": -1.63,
+      "rot": -10.3,
+      "z": 24
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.97,
+      "y": -2.15,
+      "rot": -7.3,
+      "z": 25
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.86,
+      "y": -2.51,
+      "rot": -4.4,
+      "z": 26
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.63,
+      "y": -2.7,
+      "rot": -1.5,
+      "z": 27
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.63,
+      "y": -2.7,
+      "rot": 1.5,
+      "z": 28
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.86,
+      "y": -2.51,
+      "rot": 4.4,
+      "z": 29
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.97,
+      "y": -2.15,
+      "rot": 7.3,
+      "z": 30
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 3.89,
+      "y": -1.63,
+      "rot": 10.3,
+      "z": 31
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 4.57,
+      "y": -0.99,
+      "rot": 13.2,
+      "z": 32
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 4.96,
+      "y": -0.27,
+      "rot": 16.1,
+      "z": 33
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 5.04,
+      "y": 0.48,
+      "rot": 19.1,
+      "z": 34
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 4.8,
+      "y": 1.22,
+      "rot": 22.0,
+      "z": 35
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.7,
+      "z": 40
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "crescent",
+      "family": "Crescent",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDcmVzY2VudCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMC41MiwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjUyLCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMC41MiwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MSwieSI6LTAuNTIsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjoxLjA1LCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NywieSI6MS4wNSwieiI6MTV9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6MS4wNSwieiI6MTZ9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MSwieSI6MS4wNSwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuOCwieSI6MS4yMiwicm90IjotMjIuMCwieiI6MjB9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMDQsInkiOjAuNDgsInJvdCI6LTE5LjEsInoiOjIxfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC45NiwieSI6LTAuMjcsInJvdCI6LTE2LjEsInoiOjIyfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NywieSI6LTAuOTksInJvdCI6LTEzLjIsInoiOjIzfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy44OSwieSI6LTEuNjMsInJvdCI6LTEwLjMsInoiOjI0fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi45NywieSI6LTIuMTUsInJvdCI6LTcuMywieiI6MjV9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjg2LCJ5IjotMi41MSwicm90IjotNC40LCJ6IjoyNn0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNjMsInkiOi0yLjcsInJvdCI6LTEuNSwieiI6Mjd9LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNjMsInkiOi0yLjcsInJvdCI6MS41LCJ6IjoyOH0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS44NiwieSI6LTIuNTEsInJvdCI6NC40LCJ6IjoyOX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi45NywieSI6LTIuMTUsInJvdCI6Ny4zLCJ6IjozMH0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My44OSwieSI6LTEuNjMsInJvdCI6MTAuMywieiI6MzF9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTcsInkiOi0wLjk5LCJyb3QiOjEzLjIsInoiOjMyfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0Ljk2LCJ5IjotMC4yNywicm90IjoxNi4xLCJ6IjozM30seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS4wNCwieSI6MC40OCwicm90IjoxOS4xLCJ6IjozNH0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC44LCJ5IjoxLjIyLCJyb3QiOjIyLjAsInoiOjM1fSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjIuNywieiI6NDB9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "4 Aces build up by suit; 4 Kings build down by suit."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T9",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T12",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T13",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T14",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T15",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T16",
+          "role": "tableau",
+          "name": "16 Crescent Piles",
+          "desc": "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "Z24",
+          "role": "tableau",
+          "name": "Shift Trigger (3)",
+          "desc": "Click to rotate the bottom card of every multi-card pile to the top (up to 3 times)."
+        }
+      ]
+    }
+  }
+}

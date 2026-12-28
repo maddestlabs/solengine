@@ -1,0 +1,422 @@
+{
+  "spec": "card-layout/1",
+  "name": "Three Shuffles and a Draw",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.74,
+      "y": -3.28,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.58,
+      "y": -3.28,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.58,
+      "y": -3.28,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.74,
+      "y": -3.28,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -3.56,
+      "y": -1.59,
+      "z": 20,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.78,
+      "y": -1.59,
+      "z": 21,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.59,
+      "z": 22,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.78,
+      "y": -1.59,
+      "z": 23,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.56,
+      "y": -1.59,
+      "z": 24,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 0.03,
+      "z": 25,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 0.03,
+      "z": 26,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.03,
+      "z": 27,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 1.78,
+      "y": 0.03,
+      "z": 28,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.56,
+      "y": 0.03,
+      "z": 29,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 1.66,
+      "z": 30,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 1.66,
+      "z": 31,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.66,
+      "z": 32,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.78,
+      "y": 1.66,
+      "z": 33,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 3.56,
+      "y": 1.66,
+      "z": 34,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 3.28,
+      "z": 35,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 3.28,
+      "z": 36,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 3.28,
+      "z": 37,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "three_shuffles_and_a_draw",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUaHJlZSBTaHVmZmxlcyBhbmQgYSBEcmF3IiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuNzQsInkiOi0zLjI4LCJ6IjoxMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41OCwieSI6LTMuMjgsInoiOjExfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTgsInkiOi0zLjI4LCJ6IjoxMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjc0LCJ5IjotMy4yOCwieiI6MTN9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNTYsInkiOi0xLjU5LCJ6IjoyMCwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjc4LCJ5IjotMS41OSwieiI6MjEsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0xLjU5LCJ6IjoyMiwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzgsInkiOi0xLjU5LCJ6IjoyMywiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjU2LCJ5IjotMS41OSwieiI6MjQsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNTYsInkiOjAuMDMsInoiOjI1LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjc4LCJ5IjowLjAzLCJ6IjoyNiwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuMDMsInoiOjI3LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzgsInkiOjAuMDMsInoiOjI4LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNTYsInkiOjAuMDMsInoiOjI5LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjU2LCJ5IjoxLjY2LCJ6IjozMCwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43OCwieSI6MS42NiwieiI6MzEsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoxLjY2LCJ6IjozMiwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjc4LCJ5IjoxLjY2LCJ6IjozMywiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjU2LCJ5IjoxLjY2LCJ6IjozNCwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy41NiwieSI6My4yOCwieiI6MzUsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzgsInkiOjMuMjgsInoiOjM2LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6My4yOCwieiI6MzcsImZhbiI6WzAuMjIsMC4wXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build down in suit; click any buried card ONCE per game to draw it to the top (merci)."
+        }
+      ]
+    }
+  }
+}

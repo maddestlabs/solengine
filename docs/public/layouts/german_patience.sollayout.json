@@ -1,0 +1,155 @@
+{
+  "spec": "card-layout/1",
+  "name": "German Patience",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 20
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "german_patience",
+      "family": "St. Helena",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJHZXJtYW4gUGF0aWVuY2UiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMy45OSwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuODUsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMC44LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NywieSI6LTAuOCwieiI6MTN9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTAuOCwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MSwieSI6LTAuOCwieiI6MTV9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi44NSwieSI6LTAuOCwieiI6MTZ9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTAuOCwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuOCwieiI6MjB9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "8 Piles (Tableau/Foundations)",
+          "desc": "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles."
+        }
+      ]
+    }
+  }
+}

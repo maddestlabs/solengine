@@ -1,0 +1,434 @@
+{
+  "spec": "card-layout/1",
+  "name": "Arizona",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -10.83,
+      "y": -0.91,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -9.69,
+      "y": -0.91,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -8.55,
+      "y": -0.91,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -7.41,
+      "y": -0.91,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -6.27,
+      "y": -0.91,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": -5.13,
+      "y": -0.91,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": -3.99,
+      "y": -0.91,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "reserve",
+      "x": -2.85,
+      "y": -0.91,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": -1.71,
+      "y": -0.91,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": -0.57,
+      "y": -0.91,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "reserve",
+      "x": 0.57,
+      "y": -0.91,
+      "z": 20
+    },
+    {
+      "id": "z16",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.91,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "reserve",
+      "x": 1.71,
+      "y": -0.91,
+      "z": 21
+    },
+    {
+      "id": "z17",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.91,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "reserve",
+      "x": 2.85,
+      "y": -0.91,
+      "z": 22
+    },
+    {
+      "id": "z18",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.91,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "reserve",
+      "x": 3.99,
+      "y": -0.91,
+      "z": 23
+    },
+    {
+      "id": "z19",
+      "role": "foundation",
+      "x": 10.83,
+      "y": -0.91,
+      "z": 23
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": 5.13,
+      "y": -0.91,
+      "z": 24
+    },
+    {
+      "id": "z15",
+      "role": "reserve",
+      "x": 6.27,
+      "y": -0.91,
+      "z": 25
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.91,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.91,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.91,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.91,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.91,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.91,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "arizona",
+      "family": "Beleaguered Castle",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJBcml6b25hIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTEwLjgzLCJ5IjotMC45MSwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTkuNjksInkiOi0wLjkxLCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjotOC41NSwieSI6LTAuOTEsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi03LjQxLCJ5IjotMC45MSwieiI6MTN9LHsiaWQiOiJ6NCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTYuMjcsInkiOi0wLjkxLCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotNS4xMywieSI6LTAuOTEsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjk5LCJ5IjotMC45MSwieiI6MTZ9LHsiaWQiOiJ6NyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuODUsInkiOi0wLjkxLCJ6IjoxN30seyJpZCI6Ino4Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMS43MSwieSI6LTAuOTEsInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0wLjU3LCJ5IjotMC45MSwieiI6MTl9LHsiaWQiOiJ6MTAiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjAuNTcsInkiOi0wLjkxLCJ6IjoyMH0seyJpZCI6InoxNiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny40MSwieSI6LTAuOTEsInoiOjIwfSx7ImlkIjoiejExIiwicm9sZSI6InJlc2VydmUiLCJ4IjoxLjcxLCJ5IjotMC45MSwieiI6MjF9LHsiaWQiOiJ6MTciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjguNTUsInkiOi0wLjkxLCJ6IjoyMX0seyJpZCI6InoxMiIsInJvbGUiOiJyZXNlcnZlIiwieCI6Mi44NSwieSI6LTAuOTEsInoiOjIyfSx7ImlkIjoiejE4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo5LjY5LCJ5IjotMC45MSwieiI6MjJ9LHsiaWQiOiJ6MTMiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjMuOTksInkiOi0wLjkxLCJ6IjoyM30seyJpZCI6InoxOSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MTAuODMsInkiOi0wLjkxLCJ6IjoyM30seyJpZCI6InoxNCIsInJvbGUiOiJyZXNlcnZlIiwieCI6NS4xMywieSI6LTAuOTEsInoiOjI0fSx7ImlkIjoiejE1Iiwicm9sZSI6InJlc2VydmUiLCJ4Ijo2LjI3LCJ5IjotMC45MSwieiI6MjV9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjkxLCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC45MSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOTEsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOTEsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOTEsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuOTEsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "C8",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "C9",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "C10",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "C11",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "C12",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "C13",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "C14",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "C15",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "C16",
+          "role": "reserve",
+          "name": "Reserve (1-16)",
+          "desc": "16 open reserve cards, all playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (6x6 Open)",
+          "desc": "36 face-up cards; build down regardless of suit; descending runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (6x6 Open)",
+          "desc": "36 face-up cards; build down regardless of suit; descending runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (6x6 Open)",
+          "desc": "36 face-up cards; build down regardless of suit; descending runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (6x6 Open)",
+          "desc": "36 face-up cards; build down regardless of suit; descending runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (6x6 Open)",
+          "desc": "36 face-up cards; build down regardless of suit; descending runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (6x6 Open)",
+          "desc": "36 face-up cards; build down regardless of suit; descending runs move together; any card fills empty spaces."
+        }
+      ]
+    }
+  }
+}

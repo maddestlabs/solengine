@@ -1,0 +1,260 @@
+{
+  "spec": "card-layout/1",
+  "name": "Päckchen",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -1.57,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -1.57,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -1.57,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.03,
+      "z": 24
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.03,
+      "z": 25
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 1.57,
+      "z": 26
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.57,
+      "z": 27
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.57,
+      "z": 28
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.57,
+      "z": 29
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.57,
+      "z": 30
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 1.57,
+      "z": 31
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "paeckchen",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQw6Rja2NoZW4iLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTEuNTcsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU3LCJ5IjotMS41NywieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTEuNTcsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0xLjU3LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC4wMywieiI6MjB9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuMDMsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjAzLCJ6IjoyMn0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjAzLCJ6IjoyM30seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjAzLCJ6IjoyNH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjAzLCJ6IjoyNX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjEuNTcsInoiOjI2fSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MS41NywieiI6Mjd9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoxLjU3LCJ6IjoyOH0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MS41NywieiI6Mjl9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjEuNTcsInoiOjMwfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjoxLjU3LCJ6IjozMX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "12 Packets of 4",
+          "desc": "Build down by suit (single cards); click Stock to gather and redeal without shuffling."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "spec": "card-layout/1",
+  "name": "Glencoe",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -7.41,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -6.27,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 23
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.8,
+      "z": 24
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 24
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.8,
+      "z": 25
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 27
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "glencoe",
+      "family": "Salic Law",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJHbGVuY29lIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTcuNDEsInkiOi0wLjgsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi02LjI3LCJ5IjotMC44LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNS4xMywieSI6LTAuOCwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjg1LCJ5IjotMC44LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjE5fSx7ImlkIjoiejEwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMC44LCJ6IjoyMH0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjAuOCwieiI6MjB9LHsiaWQiOiJ6MTEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgsInoiOjIxfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC44LCJ6IjoyMX0seyJpZCI6InoxMiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTAuOCwieiI6MjJ9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjgsInoiOjIyfSx7ImlkIjoiejEzIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjEzLCJ5IjotMC44LCJ6IjoyM30seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuOCwieiI6MjN9LHsiaWQiOiJ6MTQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjYuMjcsInkiOi0wLjgsInoiOjI0fSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44LCJ6IjoyNH0seyJpZCI6InoxNSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny40MSwieSI6LTAuOCwieiI6MjV9LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOCwieiI6MjV9LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOCwieiI6MjZ9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuOCwieiI6Mjd9XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Down Foundations (5->K)",
+          "desc": "Start with 5 of matching Queen's suit; build down regardless of suit: 5, 4, 3, 2, A, K."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Down Foundations (5->K)",
+          "desc": "Start with 5 of matching Queen's suit; build down regardless of suit: 5, 4, 3, 2, A, K."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Down Foundations (5->K)",
+          "desc": "Start with 5 of matching Queen's suit; build down regardless of suit: 5, 4, 3, 2, A, K."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Down Foundations (5->K)",
+          "desc": "Start with 5 of matching Queen's suit; build down regardless of suit: 5, 4, 3, 2, A, K."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Down Foundations (5->K)",
+          "desc": "Start with 5 of matching Queen's suit; build down regardless of suit: 5, 4, 3, 2, A, K."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Down Foundations (5->K)",
+          "desc": "Start with 5 of matching Queen's suit; build down regardless of suit: 5, 4, 3, 2, A, K."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Up Foundations (6->J)",
+          "desc": "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Queen Columns (8)",
+          "desc": "Uncovered base Queen holds any single card."
+        }
+      ]
+    }
+  }
+}

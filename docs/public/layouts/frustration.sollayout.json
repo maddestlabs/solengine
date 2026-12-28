@@ -1,0 +1,64 @@
+{
+  "spec": "card-layout/1",
+  "name": "Frustration",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 2.25,
+      "y": 0.0
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 1
+    },
+    {
+      "id": "z2",
+      "role": "stock",
+      "x": -2.25,
+      "y": 0.0,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "frustration",
+      "family": "Hit or Miss",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGcnVzdHJhdGlvbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjUsInkiOjAuMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuMCwieiI6MX0seyJpZCI6InoyIiwicm9sZSI6InN0b2NrIiwieCI6LTIuMjUsInkiOjAuMCwieiI6Mn1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Cleared (Safe)",
+          "desc": "Cards that safely avoided matching the spoken rank."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Fatal Match",
+          "desc": "Displays the card that matched the spoken rank and ended the game."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to deal 1 card and advance the A-to-K count (0 redeals)."
+        }
+      ]
+    }
+  }
+}

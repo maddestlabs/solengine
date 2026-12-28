@@ -1,0 +1,255 @@
+{
+  "spec": "card-layout/1",
+  "name": "Foursome",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -5.13,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.8,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "foursome",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGb3Vyc29tZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotNS4xMywieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ3YXN0ZSIsIngiOi0zLjk5LCJ5IjotMC44LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjEzLCJ5IjotMC44LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS4xMywieSI6MC44LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjgsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejkiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjEuNzEsInkiOjAuOCwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjgsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuMTMsInkiOjAuOCwieiI6MzksImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "42 cards; deals 1 face-up card onto each of the 6 Tableau columns (0 redeals)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Cleared Quartets",
+          "desc": "Whenever all 4 Reserves hold the same rank, all 4 automatically clear here."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (6 Columns)",
+          "desc": "Build UP or DOWN +-1 rank in alternating colors (single cards); any card fills empty."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (6 Columns)",
+          "desc": "Build UP or DOWN +-1 rank in alternating colors (single cards); any card fills empty."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (6 Columns)",
+          "desc": "Build UP or DOWN +-1 rank in alternating colors (single cards); any card fills empty."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (6 Columns)",
+          "desc": "Build UP or DOWN +-1 rank in alternating colors (single cards); any card fills empty."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (6 Columns)",
+          "desc": "Build UP or DOWN +-1 rank in alternating colors (single cards); any card fills empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (6 Columns)",
+          "desc": "Build UP or DOWN +-1 rank in alternating colors (single cards); any card fills empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "RES",
+          "role": "reserve",
+          "name": "4 Reserve Cells",
+          "desc": "Each starts with 1 card and holds 1 card; assemble four of a kind here to clear them."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "4 Reserve Cells",
+          "desc": "Each starts with 1 card and holds 1 card; assemble four of a kind here to clear them."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "4 Reserve Cells",
+          "desc": "Each starts with 1 card and holds 1 card; assemble four of a kind here to clear them."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "4 Reserve Cells",
+          "desc": "Each starts with 1 card and holds 1 card; assemble four of a kind here to clear them."
+        }
+      ]
+    }
+  }
+}

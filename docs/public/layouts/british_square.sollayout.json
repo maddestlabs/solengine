@@ -1,0 +1,350 @@
+{
+  "spec": "card-layout/1",
+  "name": "British Square",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 3.07,
+      "y": -2.35,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": 3.07,
+      "y": -0.78,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 3.07,
+      "y": 0.78,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 3.07,
+      "y": 2.35,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -2.35,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -2.35,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -2.35,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -2.35,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.78,
+      "z": 24
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.78,
+      "z": 25
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.78,
+      "z": 26
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.78,
+      "z": 27
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.78,
+      "z": 28
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.78,
+      "z": 29
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.78,
+      "z": 30
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -3.07,
+      "y": -2.35,
+      "z": 30
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.78,
+      "z": 31
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -3.07,
+      "y": -0.78,
+      "z": 31
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.35,
+      "z": 32
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.35,
+      "z": 33
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.35,
+      "z": 34
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.35,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "british_square",
+      "family": "Algerian",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCcml0aXNoIFNxdWFyZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuMDcsInkiOi0yLjM1LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjA3LCJ5IjotMC43OCwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My4wNywieSI6MC43OCwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My4wNywieSI6Mi4zNSwieiI6MTN9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0yLjM1LCJ6IjoyMH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTIuMzUsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0yLjM1LCJ6IjoyMn0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMi4zNSwieiI6MjN9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0wLjc4LCJ6IjoyNH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTAuNzgsInoiOjI1fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjotMC43OCwieiI6MjZ9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0wLjc4LCJ6IjoyN30seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuNzgsInoiOjI4fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC43OCwieiI6Mjl9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuNzgsInoiOjMwfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy4wNywieSI6LTIuMzUsInoiOjMwfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjc4LCJ6IjozMX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuMDcsInkiOi0wLjc4LCJ6IjozMX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjIuMzUsInoiOjMyfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6Mi4zNSwieiI6MzN9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjIuMzUsInoiOjM0fSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoyLjM1LCJ6IjozNX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Switchback Foundations (4)",
+          "desc": "Build A to K, then K back down to A in suit (26 cards each)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Switchback Foundations (4)",
+          "desc": "Build A to K, then K back down to A in suit (26 cards each)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Switchback Foundations (4)",
+          "desc": "Build A to K, then K back down to A in suit (26 cards each)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Switchback Foundations (4)",
+          "desc": "Build A to K, then K back down to A in suit (26 cards each)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T9",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T10",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T11",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "Z21",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T12",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T17",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T13",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T14",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T15",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T16",
+          "role": "tableau",
+          "name": "4x4 Grid (16 Piles)",
+          "desc": "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock."
+        }
+      ]
+    }
+  }
+}

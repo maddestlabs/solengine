@@ -1,0 +1,246 @@
+{
+  "spec": "card-layout/1",
+  "name": "Octagon",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -0.59,
+      "y": -1.55,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 0.59,
+      "y": -1.55,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.9,
+      "y": -0.74,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.9,
+      "y": 0.88,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 0.59,
+      "y": 1.69,
+      "z": 14
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -0.59,
+      "y": 1.69,
+      "z": 15
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -1.9,
+      "y": 0.88,
+      "z": 16
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": -1.9,
+      "y": -0.74,
+      "z": 17
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -3.15,
+      "y": -1.69,
+      "z": 20,
+      "fan": [
+        0.0,
+        0.25
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 3.15,
+      "y": -1.69,
+      "z": 21,
+      "fan": [
+        0.0,
+        0.25
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.15,
+      "y": 0.87,
+      "z": 22,
+      "fan": [
+        0.0,
+        0.25
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 3.15,
+      "y": 0.87,
+      "z": 23,
+      "fan": [
+        0.0,
+        0.25
+      ]
+    },
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -0.59,
+      "y": 0.07,
+      "z": 30
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": 0.59,
+      "y": 0.07,
+      "z": 31
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "octagon",
+      "family": "Forty Thieves",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJPY3RhZ29uIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTksInkiOi0xLjU1LCJ6IjoxMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU5LCJ5IjotMS41NSwieiI6MTF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS45LCJ5IjotMC43NCwieiI6MTJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS45LCJ5IjowLjg4LCJ6IjoxM30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU5LCJ5IjoxLjY5LCJ6IjoxNH0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41OSwieSI6MS42OSwieiI6MTV9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuOSwieSI6MC44OCwieiI6MTZ9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuOSwieSI6LTAuNzQsInoiOjE3fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy4xNSwieSI6LTEuNjksInoiOjIwLCJmYW4iOlswLjAsMC4yNV19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuMTUsInkiOi0xLjY5LCJ6IjoyMSwiZmFuIjpbMC4wLDAuMjVdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy4xNSwieSI6MC44NywieiI6MjIsImZhbiI6WzAuMCwwLjI1XX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My4xNSwieSI6MC44NywieiI6MjMsImZhbiI6WzAuMCwwLjI1XX0seyJpZCI6InowIiwicm9sZSI6InN0b2NrIiwieCI6LTAuNTksInkiOjAuMDcsInoiOjMwfSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjowLjU5LCJ5IjowLjA3LCJ6IjozMX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "8 pre-placed Aces; build UP in suit to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (4 x 5)",
+          "desc": "20 open cards; build down in suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (4 x 5)",
+          "desc": "20 open cards; build down in suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (4 x 5)",
+          "desc": "20 open cards; build down in suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (4 x 5)",
+          "desc": "20 open cards; build down in suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "76 cards in Stock after setup; draw 1 to Waste (3 redeals, 4 passes total)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

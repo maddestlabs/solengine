@@ -1,0 +1,422 @@
+{
+  "spec": "card-layout/1",
+  "name": "Shamrocks",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.74,
+      "y": -3.28,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.58,
+      "y": -3.28,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.58,
+      "y": -3.28,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.74,
+      "y": -3.28,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -3.56,
+      "y": -1.59,
+      "z": 20,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.78,
+      "y": -1.59,
+      "z": 21,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.59,
+      "z": 22,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.78,
+      "y": -1.59,
+      "z": 23,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.56,
+      "y": -1.59,
+      "z": 24,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 0.03,
+      "z": 25,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 0.03,
+      "z": 26,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.03,
+      "z": 27,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 1.78,
+      "y": 0.03,
+      "z": 28,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.56,
+      "y": 0.03,
+      "z": 29,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 1.66,
+      "z": 30,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 1.66,
+      "z": 31,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.66,
+      "z": 32,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.78,
+      "y": 1.66,
+      "z": 33,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 3.56,
+      "y": 1.66,
+      "z": 34,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -3.56,
+      "y": 3.28,
+      "z": 35,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -1.78,
+      "y": 3.28,
+      "z": 36,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 3.28,
+      "z": 37,
+      "fan": [
+        0.22,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "shamrocks",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTaGFtcm9ja3MiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43NCwieSI6LTMuMjgsInoiOjEwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU4LCJ5IjotMy4yOCwieiI6MTF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41OCwieSI6LTMuMjgsInoiOjEyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzQsInkiOi0zLjI4LCJ6IjoxM30seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy41NiwieSI6LTEuNTksInoiOjIwLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzgsInkiOi0xLjU5LCJ6IjoyMSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6LTEuNTksInoiOjIyLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43OCwieSI6LTEuNTksInoiOjIzLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNTYsInkiOi0xLjU5LCJ6IjoyNCwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy41NiwieSI6MC4wMywieiI6MjUsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzgsInkiOjAuMDMsInoiOjI2LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC4wMywieiI6MjcsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43OCwieSI6MC4wMywieiI6MjgsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My41NiwieSI6MC4wMywieiI6MjksImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNTYsInkiOjEuNjYsInoiOjMwLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjc4LCJ5IjoxLjY2LCJ6IjozMSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjEuNjYsInoiOjMyLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzgsInkiOjEuNjYsInoiOjMzLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNTYsInkiOjEuNjYsInoiOjM0LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjU2LCJ5IjozLjI4LCJ6IjozNSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43OCwieSI6My4yOCwieiI6MzYsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjozLjI4LCJ6IjozNywiZmFuIjpbMC4yMiwwLjBdfV19",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Build UP or DOWN regardless of suit; max 3 cards per fan; empty fans stay empty."
+        }
+      ]
+    }
+  }
+}

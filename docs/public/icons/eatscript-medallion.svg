@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="eats" cx="40%" cy="36%" r="68%">
+      <stop offset="0%" stop-color="#322c26"/>
+      <stop offset="55%" stop-color="#1d1915"/>
+      <stop offset="100%" stop-color="#110e0b"/>
+    </radialGradient>
+    <linearGradient id="eats_bezel" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#f0cc5c"/>
+      <stop offset="50%" stop-color="#c79e38"/>
+      <stop offset="100%" stop-color="#75571f"/>
+    </linearGradient>
+    <filter id="eats_shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#0a0805" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <g filter="url(#eats_shadow)">
+    <circle cx="64" cy="64" r="56.0" fill="#523d15" stroke="#75571f" stroke-width="2"/>
+    <circle cx="64" cy="64" r="51.52" fill="none" stroke="url(#eats_bezel)" stroke-width="3.2"/>
+    <circle cx="64" cy="64" r="45.92" fill="none" stroke="#523d15" stroke-width="1.8"/>
+  </g>
+  <circle cx="112.72" cy="64.00" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64.00" cy="112.72" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="15.28" cy="64.00" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64.00" cy="15.28" r="2.4" fill="#f0cc5c" stroke="#523d15" stroke-width="0.9"/>
+  <circle cx="64" cy="64" r="39.20" fill="url(#eats)"/>
+  <circle cx="64" cy="64" r="29.79" fill="none" stroke="#0a0806" stroke-opacity="0.38" stroke-width="1.4"/>
+  <circle cx="64" cy="64" r="28.62" fill="none" stroke="#f0cc5c" stroke-opacity="0.22" stroke-width="1.0"/>
+  <g opacity="0.82">
+    <polygon points="48.57,48.57 62.29,48.57 62.29,69.14" fill="#0a0805"/>
+    <polygon points="48.57,48.57 62.29,69.14 48.57,69.14" fill="#0a0805"/>
+    <polygon points="48.57,69.14 62.29,69.14 62.29,84.82" fill="#0a0805"/>
+    <polygon points="48.57,69.14 62.29,84.82 48.57,84.82" fill="#0a0805"/>
+    <polygon points="62.29,48.57 77.47,48.57 77.47,63.27" fill="#0a0805"/>
+    <polygon points="62.29,48.57 77.47,63.27 62.29,63.27" fill="#0a0805"/>
+    <polygon points="62.29,75.02 77.47,75.02 77.47,84.82" fill="#0a0805"/>
+    <polygon points="62.29,75.02 77.47,84.82 62.29,84.82" fill="#0a0805"/>
+  </g>
+  <g>
+    <polygon points="45.87,45.87 59.59,45.87 59.59,66.45" fill="#ffeba3" stroke="#ffeba3" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="45.87,45.87 59.59,66.45 45.87,66.45" fill="#f8dd83" stroke="#f8dd83" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="45.87,66.45 59.59,66.45 59.59,82.13" fill="#f0cc5c" stroke="#f0cc5c" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="45.87,66.45 59.59,82.13 45.87,82.13" fill="#f0cc5c" stroke="#f0cc5c" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="59.59,45.87 74.78,45.87 74.78,60.57" fill="#f8dd83" stroke="#f8dd83" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="59.59,45.87 74.78,60.57 59.59,60.57" fill="#f0cc5c" stroke="#f0cc5c" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="59.59,72.33 74.78,72.33 74.78,82.13" fill="#f0cc5c" stroke="#f0cc5c" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="59.59,72.33 74.78,82.13 59.59,82.13" fill="#8b7635" stroke="#8b7635" stroke-width="0.35" stroke-linejoin="miter"/>
+  </g>
+  <g opacity="0.82">
+    <polygon points="79.92,64.24 87.27,64.24 87.27,71.59" fill="#0a0805"/>
+    <polygon points="79.92,64.24 87.27,71.59 79.92,71.59" fill="#0a0805"/>
+    <polygon points="79.92,75.51 85.31,75.51 85.31,80.90" fill="#0a0805"/>
+    <polygon points="79.92,75.51 85.31,80.90 79.92,80.90" fill="#0a0805"/>
+  </g>
+  <g>
+    <polygon points="77.23,61.55 84.58,61.55 84.58,68.90" fill="#ff9b2e" stroke="#ff9b2e" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="77.23,61.55 84.58,68.90 77.23,68.90" fill="#f27514" stroke="#f27514" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="77.23,72.82 82.62,72.82 82.62,78.21" fill="#ff9b2e" stroke="#ff9b2e" stroke-width="0.35" stroke-linejoin="miter"/>
+    <polygon points="77.23,72.82 82.62,78.21 77.23,78.21" fill="#b84a0a" stroke="#b84a0a" stroke-width="0.35" stroke-linejoin="miter"/>
+  </g>
+  <circle cx="64.49" cy="53.22" r="4.04" fill="#1d1915" stroke="#75571f" stroke-width="1.1"/>
+  <circle cx="63.79" cy="52.52" r="2.02" fill="#f27514"/>
+</svg>

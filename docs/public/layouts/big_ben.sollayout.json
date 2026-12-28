@@ -1,0 +1,446 @@
+{
+  "spec": "card-layout/1",
+  "name": "Big Ben",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -2.31,
+      "fan": [
+        0.0,
+        -0.01
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.3,
+      "y": -2.0,
+      "fan": [
+        0.01,
+        -0.01
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.25,
+      "y": -1.16,
+      "fan": [
+        0.01,
+        -0.01
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 2.59,
+      "y": 0.0,
+      "fan": [
+        0.01,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 2.25,
+      "y": 1.16,
+      "fan": [
+        0.01,
+        0.01
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.3,
+      "y": 2.0,
+      "fan": [
+        0.01,
+        0.01
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.31,
+      "fan": [
+        0.0,
+        0.01
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -1.3,
+      "y": 2.0,
+      "fan": [
+        -0.01,
+        0.01
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -2.25,
+      "y": 1.16,
+      "fan": [
+        -0.01,
+        0.01
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -2.59,
+      "y": 0.0,
+      "fan": [
+        -0.01,
+        0.0
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -2.25,
+      "y": -1.16,
+      "fan": [
+        -0.01,
+        -0.01
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": -1.3,
+      "y": -2.0,
+      "fan": [
+        -0.01,
+        -0.01
+      ]
+    },
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -1.23,
+      "z": 1
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": 0.72,
+      "y": -1.06,
+      "z": 1
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 1.25,
+      "y": -0.61,
+      "z": 1
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.45,
+      "y": 0.0,
+      "z": 1
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.25,
+      "y": 0.61,
+      "z": 1
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 0.72,
+      "y": 1.06,
+      "z": 1
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 1.23,
+      "z": 1
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -0.72,
+      "y": 1.06,
+      "z": 1
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -1.25,
+      "y": 0.61,
+      "z": 1
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": -1.45,
+      "y": 0.0,
+      "z": 1
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": -1.25,
+      "y": -0.61,
+      "z": 1
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": -0.72,
+      "y": -1.06,
+      "z": 1
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 0.39,
+      "y": 0.0,
+      "z": 2
+    },
+    {
+      "id": "z25",
+      "role": "stock",
+      "x": -0.39,
+      "y": 0.0,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "big_ben",
+      "family": "Clock",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCaWcgQmVuIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6LTIuMzEsImZhbiI6WzAuMCwtMC4wMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMywieSI6LTIuMCwiZmFuIjpbMC4wMSwtMC4wMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjUsInkiOi0xLjE2LCJmYW4iOlswLjAxLC0wLjAxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi41OSwieSI6MC4wLCJmYW4iOlswLjAxLDAuMF19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjUsInkiOjEuMTYsImZhbiI6WzAuMDEsMC4wMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMywieSI6Mi4wLCJmYW4iOlswLjAxLDAuMDFdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjIuMzEsImZhbiI6WzAuMCwwLjAxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMywieSI6Mi4wLCJmYW4iOlstMC4wMSwwLjAxXX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjUsInkiOjEuMTYsImZhbiI6Wy0wLjAxLDAuMDFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi41OSwieSI6MC4wLCJmYW4iOlstMC4wMSwwLjBdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yNSwieSI6LTEuMTYsImZhbiI6Wy0wLjAxLC0wLjAxXX0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMywieSI6LTIuMCwiZmFuIjpbLTAuMDEsLTAuMDFdfSx7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTEuMjMsInoiOjF9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC43MiwieSI6LTEuMDYsInoiOjF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4yNSwieSI6LTAuNjEsInoiOjF9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS40NSwieSI6MC4wLCJ6IjoxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMjUsInkiOjAuNjEsInoiOjF9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC43MiwieSI6MS4wNiwieiI6MX0seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOjEuMjMsInoiOjF9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNzIsInkiOjEuMDYsInoiOjF9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuMjUsInkiOjAuNjEsInoiOjF9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuNDUsInkiOjAuMCwieiI6MX0seyJpZCI6InoxMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuMjUsInkiOi0wLjYxLCJ6IjoxfSx7ImlkIjoiejExIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC43MiwieSI6LTEuMDYsInoiOjF9LHsiaWQiOiJ6MjQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMzksInkiOjAuMCwieiI6Mn0seyJpZCI6InoyNSIsInJvbGUiOiJzdG9jayIsIngiOi0wLjM5LCJ5IjowLjAsInoiOjJ9XX0",
+      "zones": [
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Inner Clock (12 Foundations)",
+          "desc": "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Outer Ring (12 Fans)",
+          "desc": "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "Click Stock to replenish any outer fan below 3 cards, or turn 1 card to Waste when all fans hold 3+ cards."
+        }
+      ]
+    }
+  }
+}

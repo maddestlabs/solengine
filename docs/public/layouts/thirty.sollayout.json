@@ -1,0 +1,224 @@
+{
+  "spec": "card-layout/1",
+  "name": "Thirty",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "thirty",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUaGlydHkiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMi44NSwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTEuNzEsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU3LCJ5IjotMC44LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMC44LCJ6IjoyMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMC44LCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjg1LCJ5IjotMC44LCJ6IjoyM30seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC44LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOCwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjgsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOCwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserve Cards (1-2)",
+          "desc": "2 starting reserve cards; playable to Tableau or Foundations at any time (cannot be refilled)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Reserve Cards (1-2)",
+          "desc": "2 starting reserve cards; playable to Tableau or Foundations at any time (cannot be refilled)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Start with Aces, followed by 7-8-9-10-J-Q-K in the same suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Start with Aces, followed by 7-8-9-10-J-Q-K in the same suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Start with Aces, followed by 7-8-9-10-J-Q-K in the same suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Start with Aces, followed by 7-8-9-10-J-Q-K in the same suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (6 x 5)",
+          "desc": "30 open cards; build down regardless of suit; same-suit descending runs move together; any card or run fills empty columns."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (6 x 5)",
+          "desc": "30 open cards; build down regardless of suit; same-suit descending runs move together; any card or run fills empty columns."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (6 x 5)",
+          "desc": "30 open cards; build down regardless of suit; same-suit descending runs move together; any card or run fills empty columns."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (6 x 5)",
+          "desc": "30 open cards; build down regardless of suit; same-suit descending runs move together; any card or run fills empty columns."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (6 x 5)",
+          "desc": "30 open cards; build down regardless of suit; same-suit descending runs move together; any card or run fills empty columns."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (6 x 5)",
+          "desc": "30 open cards; build down regardless of suit; same-suit descending runs move together; any card or run fills empty columns."
+        }
+      ]
+    }
+  }
+}

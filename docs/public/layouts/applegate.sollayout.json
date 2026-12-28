@@ -1,0 +1,258 @@
+{
+  "spec": "card-layout/1",
+  "name": "Applegate",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -3.42,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "applegate",
+      "family": "Scorpion",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJBcHBsZWdhdGUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMy40MiwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuMjgsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0xLjE0LCJ5IjotMC44LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMTQsInkiOi0wLjgsInoiOjIxfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjgsInkiOi0wLjgsInoiOjIyfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuNDIsInkiOi0wLjgsInoiOjIzfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjgsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuOCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC44LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuOCwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC44LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjowLjgsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuOCwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Open Reserve (1-3)",
+          "desc": "3 face-up reserve cards playable to Tableau at any time (cannot be refilled)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Open Reserve (1-3)",
+          "desc": "3 face-up reserve cards playable to Tableau at any time (cannot be refilled)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Open Reserve (1-3)",
+          "desc": "3 face-up reserve cards playable to Tableau at any time (cannot be refilled)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Completed K-to-A same-suit runs sweep here."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Completed K-to-A same-suit runs sweep here."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Completed K-to-A same-suit runs sweep here."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Completed K-to-A same-suit runs sweep here."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (7x7 Columns)",
+          "desc": "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (7x7 Columns)",
+          "desc": "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (7x7 Columns)",
+          "desc": "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (7x7 Columns)",
+          "desc": "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (7x7 Columns)",
+          "desc": "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (7x7 Columns)",
+          "desc": "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (7x7 Columns)",
+          "desc": "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty."
+        }
+      ]
+    }
+  }
+}

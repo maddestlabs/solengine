@@ -1,0 +1,96 @@
+# Clockwork Orrery — SolEngine Victory Animation
+# Four suit-grouped meshing gears + central Ace escapement with ticking foley.
+
+st = {}
+
+def orrery_init():
+    vic.set_trail(True, 4, 0.035, 0.24)
+    st["last_tick"] = -1
+
+def orrery_frame(t, dt):
+    n = vic.card_count()
+    w = vic.width()
+    h = vic.height()
+    cx = w * 0.5
+    cy = h * 0.5
+    min_dim = min(w, h)
+    blend = vic.smoothstep(0.0, 1.1, t)
+
+    # Tick-tock escapement beat (4 ticks per second)
+    tick_idx = int(math.floor(t * 4.0))
+    if tick_idx != st["last_tick"] and t > 0.4:
+        st["last_tick"] = tick_idx
+        pan = -0.25
+        pitch = 1.08
+        if (tick_idx % 2) == 1:
+            pan = 0.25
+            pitch = 0.94
+        vic.play_sfx("snap", 0.32, pan, pitch)
+        if (tick_idx % 8) == 0:
+            vic.play_sfx("chime", 0.42, 0.0, 1.15)
+
+    # Stepped mechanical impulse blended with smooth rotation
+    step_frac = (t * 4.0) - math.floor(t * 4.0)
+    mech_angle = (tick_idx + vic.smoothstep(0.0, 0.35, step_frac)) * 0.14
+
+    # Four gear centers arranged around the central escapement
+    ring_dist = min_dim * 0.245
+    gear_r = min_dim * 0.155
+    center_r = min_dim * 0.075
+    two_pi = math.pi * 2.0
+
+    i = 0
+    while i < n:
+        suit = vic.card_suit(i)
+        rank = vic.card_rank(i)
+        sx = vic.start_x(i)
+        sy = vic.start_y(i)
+
+        if rank == 1:
+            # Aces form the central golden escapement wheel
+            a = suit * (math.pi * 0.5) + mech_angle * 1.5
+            tx = cx + math.cos(a) * center_r
+            ty = cy + math.sin(a) * center_r
+            tz = 130.0 + 18.0 * math.sin(t * 2.0 + suit * 1.57)
+            yaw = 0.0
+            pitch = 0.22 * math.sin(a)
+            roll = a + math.pi * 0.5
+            sc = 0.96
+        else:
+            # 12 remaining cards per suit form 4 interlocking outer gears
+            # Gear 0 (top-left), 1 (top-right), 2 (bottom-right), 3 (bottom-left)
+            g_angle = suit * (math.pi * 0.5) + math.pi * 0.25 + t * 0.12
+            gx = cx + math.cos(g_angle) * ring_dist
+            gy = cy + math.sin(g_angle) * ring_dist
+
+            # Alternating CW / CCW so adjacent gears mesh
+            dir_sign = 1.0
+            if (suit % 2) == 1:
+                dir_sign = -1.0
+
+            tooth_idx = rank - 2
+            tooth_a = (tooth_idx / 12.0) * two_pi + dir_sign * mech_angle
+            r_mod = gear_r + (10.0 * math.sin(tooth_idx * math.pi))
+            tx = gx + math.cos(tooth_a) * r_mod
+            ty = gy + math.sin(tooth_a) * r_mod
+            tz = 55.0 + suit * 14.0 + 12.0 * math.sin(t * 1.8 + tooth_a)
+            yaw = 0.0
+            pitch = 0.18 * math.cos(tooth_a)
+            roll = tooth_a + math.pi * 0.5
+            sc = 0.78
+
+        x = vic.lerp(sx, tx, blend)
+        y = vic.lerp(sy, ty, blend)
+        z = tz * blend
+        vic.set_card(i, x, y, z, yaw, pitch * blend, roll * blend, scale=vic.lerp(1.0, sc, blend))
+        i = i + 1
+
+sol.define_victory_anim({
+    id: "clockwork_orrery",
+    name: "Clockwork Orrery",
+    author: "SolEngine",
+    description: "Four suit-grouped interlocking gears and a central Ace escapement.",
+    source: "all_piles",
+    on_init: orrery_init,
+    on_frame: orrery_frame
+})

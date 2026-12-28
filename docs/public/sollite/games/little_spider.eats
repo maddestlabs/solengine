@@ -1,0 +1,122 @@
+# =============================================================================
+# SolEngine Game Family: Little Spider (.eats)
+# 1 Deck: 0..1 Red Aces Up, 2..3 Black Kings Down, 4..11 8 Tableau Piles (2x4), 12 Stock
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire]
+# =============================================================================
+
+def ls_extract_rs(rank, suit, to_z):
+    sz = zone_size(12)
+    i = 0
+    while i < sz:
+        if card_rank(12, i) == rank and card_suit(12, i) == suit:
+            extract_card(12, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def ls_deal():
+    # Red Aces (H=1, D=2) up; Black Kings (S=0, C=3) down
+    ls_extract_rs(1, 1, 0)
+    ls_extract_rs(1, 2, 1)
+    ls_extract_rs(13, 0, 2)
+    ls_extract_rs(13, 3, 3)
+    # Deal 1 card to each of the 8 tableau piles (4..11)
+    z = 4
+    while z <= 11 and zone_size(12) > 0:
+        move_cards(12, zone_size(12) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ls_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    return f_cnt * 1000 - zone_size(12) * 5
+
+def ls_pick(z, i):
+    if z >= 4 and z <= 11 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def ls_drop(fz, fi, tz):
+    if fz == tz or not ls_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 1:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 2 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 4 and tz <= 11:
+        # Tableau building unlocked once Stock is empty (+-1 any suit, wrapping)
+        if zone_size(12) > 0 or zone_size(tz) == 0:
+            return False
+        tr = card_rank(tz, zone_size(tz) - 1)
+        if r == tr + 1 or r == tr - 1:
+            return True
+        if (tr == 13 and r == 1) or (tr == 1 and r == 13):
+            return True
+    return False
+
+def ls_stock():
+    if zone_size(12) == 0:
+        return False
+    z = 4
+    while z <= 11 and zone_size(12) > 0:
+        move_cards(12, zone_size(12) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def ls_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "little_spider",
+    name: "Little Spider",
+    family: "Little Spider",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "row_deal", "single_deck", "dual_foundation", "wrapping"],
+    layout: "grid",
+    tableau_build: "custom",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Classic English single-deck patience. Red Aces build up and Black Kings build down in suit from 8 tableau piles (dealt 8 at a time from Stock). Once Stock is empty, build +-1 regardless of suit (wrapping) between tableau piles.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 4,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 22,
+    demo_seeds: [22],
+    eval_heuristic: ls_eval,
+    on_deal: ls_deal,
+    can_pick: ls_pick,
+    can_drop: ls_drop,
+    on_stock_click: ls_stock,
+    get_status: ls_status,
+    doc: {
+        meta: [1, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build both Red Aces up and both Black Kings down in suit (52 cards).", "No legal plays remain after Stock is emptied."],
+        zones: [
+            { index: 0, name: "Foundations (2 Up, 2 Down)", desc: "A♥ & A♦ build up in suit; K♠ & K♣ build down in suit." },
+            { index: 4, name: "8 Tableau Piles (2x4)", desc: "Once Stock is empty, top cards may move +-1 in rank regardless of suit (wrapping K <-> A). Empty piles stay empty." },
+            { index: 12, name: "Stock", desc: "Click to deal 1 card onto each of the 8 tableau piles (no redeals)." }
+        ]
+    }
+})

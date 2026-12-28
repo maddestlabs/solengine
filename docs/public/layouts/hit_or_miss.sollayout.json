@@ -1,0 +1,64 @@
+{
+  "spec": "card-layout/1",
+  "name": "Hit or Miss",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 2.25,
+      "y": 0.0
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 1
+    },
+    {
+      "id": "z2",
+      "role": "stock",
+      "x": -2.25,
+      "y": 0.0,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "hit_or_miss",
+      "family": "Hit or Miss",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJIaXQgb3IgTWlzcyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjUsInkiOjAuMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6MC4wLCJ5IjowLjAsInoiOjF9LHsiaWQiOiJ6MiIsInJvbGUiOiJzdG9jayIsIngiOi0yLjI1LCJ5IjowLjAsInoiOjJ9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard (Hits)",
+          "desc": "Cards whose rank matched the spoken A-to-K count."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": "Cards that missed the spoken rank; recycled face-down without shuffling."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to deal 1 card and advance the A-to-K count; recycles Waste when empty if at least one hit occurred."
+        }
+      ]
+    }
+  }
+}

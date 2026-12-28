@@ -1,0 +1,83 @@
+# Kaleidoscope Mandala — SolEngine Victory Animation
+# Spawns 128 symmetric cards in counter-rotating 8-fold radial mandala rings.
+
+st = {}
+
+def mandala_init():
+    vic.clear_cards()
+    vic.set_trail(True, 4, 0.04, 0.26)
+    cx = vic.width() * 0.5
+    cy = vic.height() * 0.5
+
+    # 4 concentric rings x 32 cards (8-fold symmetry x 4 petals) = 128 cards
+    ring = 0
+    while ring < 4:
+        k = 0
+        while k < 32:
+            suit = (ring + k) % 4
+            rank = 1 + ((k + ring * 3) % 13)
+            vic.spawn_card(suit, rank, cx, cy, 20.0 + ring * 30.0)
+            k = k + 1
+        ring = ring + 1
+    st["last_pulse"] = -1
+
+def mandala_frame(t, dt):
+    n = vic.card_count()
+    w = vic.width()
+    h = vic.height()
+    cx = w * 0.5
+    cy = h * 0.5
+    max_r = min(w, h) * 0.42
+    bloom = vic.smoothstep(0.0, 1.25, t)
+    two_pi = math.pi * 2.0
+
+    pulse_idx = int(math.floor(t * 0.65))
+    if pulse_idx != st["last_pulse"] and t > 0.2:
+        st["last_pulse"] = pulse_idx
+        vic.play_sfx("chime", 0.34, 0.0, 0.90 + (pulse_idx % 4) * 0.08)
+
+    i = 0
+    while i < n:
+        ring = int(math.floor(i / 32.0))
+        k = i - ring * 32
+        fold = k % 8
+        petal = int(math.floor(k / 8.0))
+
+        # Alternate rotation direction per ring
+        dir_sign = 1.0
+        if (ring % 2) == 1:
+            dir_sign = -1.0
+
+        speed = (0.55 - ring * 0.09) * dir_sign
+        base_angle = (fold / 8.0) * two_pi + petal * (two_pi / 32.0) + t * speed
+
+        # Mirrored kaleidoscope breathing per ring
+        breathe = 1.0 + 0.16 * math.sin(t * 1.9 + ring * 1.4 + petal * 0.8)
+        r_frac = (0.20 + ring * 0.24) * breathe * bloom
+        rad = max_r * r_frac
+
+        # Subtle floral petal modulation
+        petal_offset = math.sin(t * 2.4 + petal * 1.57 + ring) * (max_r * 0.045) * bloom
+        tx = cx + math.cos(base_angle) * (rad + petal_offset)
+        ty = cy + math.sin(base_angle) * (rad + petal_offset)
+        tz = (35.0 + ring * 44.0 + 22.0 * math.sin(t * 2.2 + fold * 0.785 + ring)) * bloom
+
+        yaw = math.sin(t * 1.6 + ring * 1.1 + petal * 0.6) * 0.55
+        pitch = 0.24 * math.cos(t * 1.8 + ring + fold * 0.5)
+        roll = base_angle + math.pi * 0.5 + dir_sign * 0.22 * math.sin(t * 1.3 + ring)
+
+        sc = (0.56 + ring * 0.06) * (0.85 + 0.15 * math.sin(t * 2.0 + ring))
+        alpha = vic.smoothstep(0.0, 0.45, t - ring * 0.12)
+
+        vic.set_card(i, tx, ty, tz, yaw, pitch, roll, scale=sc, alpha=alpha)
+        i = i + 1
+
+sol.define_victory_anim({
+    id: "kaleidoscope_mandala",
+    name: "Kaleidoscope Mandala",
+    author: "SolEngine",
+    description: "128 mirrored cards blooming in counter-rotating 8-fold radial mandala rings.",
+    source: "synthetic_deck",
+    on_init: mandala_init,
+    on_frame: mandala_frame
+})

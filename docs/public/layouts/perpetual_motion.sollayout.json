@@ -1,0 +1,141 @@
+{
+  "spec": "card-layout/1",
+  "name": "Perpetual Motion",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "perpetual_motion",
+      "family": "Aces Up",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQZXJwZXR1YWwgTW90aW9uIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi0xLjcxLCJ5IjotMC44LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjgsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Deals 1 card to each of the 4 piles. When empty, gathers piles left-to-right without shuffling (unlimited redeals)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard Pile",
+          "desc": "Completed four-of-a-kind sets are automatically cleared here."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Piles (1-4)",
+          "desc": "Move any exposed top card onto a matching-rank top card to its left (or click it to auto-shift left)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Piles (1-4)",
+          "desc": "Move any exposed top card onto a matching-rank top card to its left (or click it to auto-shift left)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Piles (1-4)",
+          "desc": "Move any exposed top card onto a matching-rank top card to its left (or click it to auto-shift left)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Piles (1-4)",
+          "desc": "Move any exposed top card onto a matching-rank top card to its left (or click it to auto-shift left)."
+        }
+      ]
+    }
+  }
+}

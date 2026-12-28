@@ -1,0 +1,390 @@
+{
+  "spec": "card-layout/1",
+  "name": "Repair",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -6.27,
+      "y": -0.82,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -5.13,
+      "y": -0.82,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -3.99,
+      "y": -0.82,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -2.85,
+      "y": -0.82,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.82,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.82,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.82,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.82,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.82,
+      "z": 24
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.82,
+      "z": 25
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.82,
+      "z": 26
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.82,
+      "z": 27
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.82,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.82,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.82,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.82,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.82,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.82,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.82,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.82,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.82,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.82,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "repair",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSZXBhaXIiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InJlc2VydmUiLCJ4IjotNi4yNywieSI6LTAuODIsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi01LjEzLCJ5IjotMC44MiwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTMuOTksInkiOi0wLjgyLCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMi44NSwieSI6LTAuODIsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMC44MiwieiI6MjB9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgyLCJ6IjoyMX0seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMC44MiwieiI6MjJ9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MSwieSI6LTAuODIsInoiOjIzfSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgyLCJ6IjoyNH0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMC44MiwieiI6MjV9LHsiaWQiOiJ6MTAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0wLjgyLCJ6IjoyNn0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni4yNywieSI6LTAuODIsInoiOjI3fSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS4xMywieSI6MC44MiwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuODIsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjgyLCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44MiwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuODIsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuODIsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuODIsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuODIsInoiOjM3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuODIsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuMTMsInkiOjAuODIsInoiOjM5LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Free Cells (1-4)",
+          "desc": "4 single-card cells, all 4 initially dealt a card."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Free Cells (1-4)",
+          "desc": "4 single-card cells, all 4 initially dealt a card."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Free Cells (1-4)",
+          "desc": "4 single-card cells, all 4 initially dealt a card."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Free Cells (1-4)",
+          "desc": "4 single-card cells, all 4 initially dealt a card."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (10x10 Open)",
+          "desc": "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces."
+        }
+      ]
+    }
+  }
+}

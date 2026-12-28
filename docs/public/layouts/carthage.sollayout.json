@@ -1,0 +1,365 @@
+{
+  "spec": "card-layout/1",
+  "name": "Carthage",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -1.57,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -1.57,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -1.57,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -1.57,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -1.57,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -1.57,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -1.57,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.03,
+      "z": 24
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.03,
+      "z": 25
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.03,
+      "z": 26
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.03,
+      "z": 27
+    },
+    {
+      "id": "z16",
+      "role": "reserve",
+      "x": -3.99,
+      "y": 1.57,
+      "z": 28
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 1.57,
+      "z": 29
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.57,
+      "z": 30
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.57,
+      "z": 31
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.57,
+      "z": 32
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.57,
+      "z": 33
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 1.57,
+      "z": 34
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "carthage",
+      "family": "Algerian",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDYXJ0aGFnZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjk5LCJ5IjotMS41NywieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuODUsInkiOi0xLjU3LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTEuNTcsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU3LCJ5IjotMS41NywieiI6MTN9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTEuNTcsInoiOjE0fSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0xLjU3LCJ6IjoxNX0seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjg1LCJ5IjotMS41NywieiI6MTZ9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTEuNTcsInoiOjE3fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjAzLCJ6IjoyMH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC4wMywieiI6MjF9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjAzLCJ6IjoyMn0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuMDMsInoiOjIzfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjAzLCJ6IjoyNH0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC4wMywieiI6MjV9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuMDMsInoiOjI2fSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjAzLCJ6IjoyN30seyJpZCI6InoxNiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTMuOTksInkiOjEuNTcsInoiOjI4fSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MS41NywieiI6Mjl9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjoxLjU3LCJ6IjozMH0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjEuNTcsInoiOjMxfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjoxLjU3LCJ6IjozMn0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MS41NywieiI6MzN9LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjEuNTcsInoiOjM0fV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserves / Free Cells (6)",
+          "desc": "Start with 6 cards each; once empty, each holds 1 single card as a free cell."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Reserves / Free Cells (6)",
+          "desc": "Start with 6 cards each; once empty, each holds 1 single card as a free cell."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Reserves / Free Cells (6)",
+          "desc": "Start with 6 cards each; once empty, each holds 1 single card as a free cell."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Reserves / Free Cells (6)",
+          "desc": "Start with 6 cards each; once empty, each holds 1 single card as a free cell."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Reserves / Free Cells (6)",
+          "desc": "Start with 6 cards each; once empty, each holds 1 single card as a free cell."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Reserves / Free Cells (6)",
+          "desc": "Start with 6 cards each; once empty, each holds 1 single card as a free cell."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Reserves / Free Cells (6)",
+          "desc": "Start with 6 cards each; once empty, each holds 1 single card as a free cell."
+        }
+      ]
+    }
+  }
+}

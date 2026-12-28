@@ -1,0 +1,185 @@
+{
+  "spec": "card-layout/1",
+  "name": "Little Windmill",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -0.5,
+      "y": -1.65,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": 1.94,
+      "y": -1.65,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -0.5,
+      "y": 1.65,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.94,
+      "y": 1.65,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.72,
+      "y": -1.65,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -0.5,
+      "y": 0.0,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.72,
+      "y": 0.0,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.94,
+      "y": 0.0,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.72,
+      "y": 1.65,
+      "z": 24
+    },
+    {
+      "id": "z10",
+      "role": "stock",
+      "x": -1.94,
+      "y": -0.83,
+      "z": 30
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.94,
+      "y": 0.83,
+      "z": 31
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "little_windmill",
+      "family": "Windmill",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJMaXR0bGUgV2luZG1pbGwiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41LCJ5IjotMS42NSwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS45NCwieSI6LTEuNjUsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjUsInkiOjEuNjUsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuOTQsInkiOjEuNjUsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNzIsInkiOi0xLjY1LCJ6IjoyMH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41LCJ5IjowLjAsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNzIsInkiOjAuMCwieiI6MjJ9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS45NCwieSI6MC4wLCJ6IjoyM30seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjcyLCJ5IjoxLjY1LCJ6IjoyNH0seyJpZCI6InoxMCIsInJvbGUiOiJzdG9jayIsIngiOi0xLjk0LCJ5IjotMC44MywieiI6MzB9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuOTQsInkiOjAuODMsInoiOjMxfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "5 Cross Piles",
+          "desc": "Build down regardless of suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "5 Cross Piles",
+          "desc": "Build down regardless of suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "5 Cross Piles",
+          "desc": "Build down regardless of suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "5 Cross Piles",
+          "desc": "Build down regardless of suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "5 Cross Piles",
+          "desc": "Build down regardless of suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "Draw 1 card at a time (1 redeal)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "5 Cross Piles",
+          "desc": "Build down regardless of suit (single cards); any card fills empty spaces."
+        }
+      ]
+    }
+  }
+}

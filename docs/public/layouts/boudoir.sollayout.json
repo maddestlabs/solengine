@@ -1,0 +1,245 @@
+{
+  "spec": "card-layout/1",
+  "name": "Boudoir",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -7.41,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -6.27,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z16",
+      "role": "stock",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.8,
+      "z": 24
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.8,
+      "z": 25
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "boudoir",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCb3Vkb2lyIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTcuNDEsInkiOi0wLjgsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi02LjI3LCJ5IjotMC44LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNS4xMywieSI6LTAuOCwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjg1LCJ5IjotMC44LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjE5fSx7ImlkIjoiejEwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMC44LCJ6IjoyMH0seyJpZCI6InoxNiIsInJvbGUiOiJzdG9jayIsIngiOi0yLjg1LCJ5IjowLjgsInoiOjIwfSx7ImlkIjoiejExIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjg1LCJ5IjotMC44LCJ6IjoyMX0seyJpZCI6InoxMiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTAuOCwieiI6MjJ9LHsiaWQiOiJ6MTMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0wLjgsInoiOjIzfSx7ImlkIjoiejE0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2LjI3LCJ5IjotMC44LCJ6IjoyNH0seyJpZCI6InoxNSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny40MSwieSI6LTAuOCwieiI6MjV9XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Row 1: A -> K (4 Piles)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Row 1: A -> K (4 Piles)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Row 2: 4 Queens",
+          "desc": "4 pre-dealt Queens (one per suit)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Row 2: 4 Queens",
+          "desc": "4 pre-dealt Queens (one per suit)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Row 2: 4 Queens",
+          "desc": "4 pre-dealt Queens (one per suit)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Row 2: 4 Queens",
+          "desc": "4 pre-dealt Queens (one per suit)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Row 3: 4 Jacks",
+          "desc": "Accepts 1 Jack of each suit."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Row 3: 4 Jacks",
+          "desc": "Accepts 1 Jack of each suit."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Row 3: 4 Jacks",
+          "desc": "Accepts 1 Jack of each suit."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "STK",
+          "role": "stock",
+          "name": "Waste & Stock",
+          "desc": "Draw 1 card at a time; 2 redeals allowed."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Row 3: 4 Jacks",
+          "desc": "Accepts 1 Jack of each suit."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Row 4: 10 -> A -> K (4 Piles)",
+          "desc": "Build down in suit from 10 through Ace, finishing with King."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Row 4: 10 -> A -> K (4 Piles)",
+          "desc": "Build down in suit from 10 through Ace, finishing with King."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Row 4: 10 -> A -> K (4 Piles)",
+          "desc": "Build down in suit from 10 through Ace, finishing with King."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Row 4: 10 -> A -> K (4 Piles)",
+          "desc": "Build down in suit from 10 through Ace, finishing with King."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,379 @@
+{
+  "spec": "card-layout/1",
+  "name": "Batsford",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -5.7,
+      "y": -0.81,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -4.56,
+      "y": -0.81,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.28,
+      "y": -0.81,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.14,
+      "y": -0.81,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.81,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.81,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.81,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.81,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.81,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.81,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.81,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.81,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.81,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.81,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.81,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.81,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.81,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.81,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.81,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.81,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "reserve",
+      "x": 5.7,
+      "y": 0.81,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "batsford",
+      "family": "Klondike",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCYXRzZm9yZCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotNS43LCJ5IjotMC44MSwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ3YXN0ZSIsIngiOi00LjU2LCJ5IjotMC44MSwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuMjgsInkiOi0wLjgxLCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS4xNCwieSI6LTAuODEsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTAuODEsInoiOjIyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMTQsInkiOi0wLjgxLCJ6IjoyM30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjI4LCJ5IjotMC44MSwieiI6MjR9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My40MiwieSI6LTAuODEsInoiOjI1fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuNTYsInkiOi0wLjgxLCJ6IjoyNn0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjcsInkiOi0wLjgxLCJ6IjoyN30seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6MC44MSwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOjAuODEsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjgxLCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC44MSwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuODEsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC44MSwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC44MSwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC44MSwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40MiwieSI6MC44MSwieiI6MzgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC41NiwieSI6MC44MSwieiI6MzksImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMCIsInJvbGUiOiJyZXNlcnZlIiwieCI6NS43LCJ5IjowLjgxLCJ6Ijo0MCwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to turn 1 card into the Waste (49 cards); single pass (no redeals)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": "Top card is available to play onto Foundations, Tableau, or King Reserve."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "Build down in alternating colors; Kings only fill empty columns."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "RES",
+          "role": "reserve",
+          "name": "King Reserve",
+          "desc": "Holds up to 3 Kings temporarily. Only Kings may be placed here; top King is playable."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "spec": "card-layout/1",
+  "name": "Snake",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -7.98,
+      "y": -0.86,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -6.84,
+      "y": -0.86,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -5.7,
+      "y": -0.86,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -4.56,
+      "y": -0.86,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -3.42,
+      "y": -0.86,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.86,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.86,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.86,
+      "z": 20
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.86,
+      "z": 21
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.86,
+      "z": 22
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.86,
+      "z": 23
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.86,
+      "z": 24
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.86,
+      "z": 25
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 6.84,
+      "y": -0.86,
+      "z": 26
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 7.98,
+      "y": -0.86,
+      "z": 27
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.86,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.86,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.86,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.86,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.86,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.86,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.86,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.86,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.86,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "snake",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTbmFrZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi03Ljk4LCJ5IjotMC44NiwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTYuODQsInkiOi0wLjg2LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjotNS43LCJ5IjotMC44NiwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTQuNTYsInkiOi0wLjg2LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMy40MiwieSI6LTAuODYsInoiOjE0fSx7ImlkIjoiejUiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0yLjI4LCJ5IjotMC44NiwieiI6MTV9LHsiaWQiOiJ6NiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTEuMTQsInkiOi0wLjg2LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0wLjg2LCJ6IjoyMH0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjE0LCJ5IjotMC44NiwieiI6MjF9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi4yOCwieSI6LTAuODYsInoiOjIyfSx7ImlkIjoiejEwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjQyLCJ5IjotMC44NiwieiI6MjN9LHsiaWQiOiJ6MTEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuNTYsInkiOi0wLjg2LCJ6IjoyNH0seyJpZCI6InoxMiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS43LCJ5IjotMC44NiwieiI6MjV9LHsiaWQiOiJ6MTMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjYuODQsInkiOi0wLjg2LCJ6IjoyNn0seyJpZCI6InoxNCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny45OCwieSI6LTAuODYsInoiOjI3fSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6MC44NiwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjAuODYsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjg2LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC44NiwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjg2LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjg2LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjowLjg2LCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjg2LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjowLjg2LCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "FreeCells (1-7)",
+          "desc": "7 single-card temporary holding cells."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "FreeCells (1-7)",
+          "desc": "7 single-card temporary holding cells."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "FreeCells (1-7)",
+          "desc": "7 single-card temporary holding cells."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "FreeCells (1-7)",
+          "desc": "7 single-card temporary holding cells."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "FreeCells (1-7)",
+          "desc": "7 single-card temporary holding cells."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "FreeCells (1-7)",
+          "desc": "7 single-card temporary holding cells."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "FreeCells (1-7)",
+          "desc": "7 single-card temporary holding cells."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (9 King-Delimited Columns)",
+          "desc": "Each King starts a new column. Build down alternating colors; empty columns stay empty."
+        }
+      ]
+    }
+  }
+}

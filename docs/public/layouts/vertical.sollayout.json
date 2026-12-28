@@ -1,0 +1,318 @@
+{
+  "spec": "card-layout/1",
+  "name": "Vertical",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -5.7,
+      "y": -0.81,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -4.56,
+      "y": -0.81,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -3.42,
+      "y": -0.81,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.81,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.81,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": 0.0,
+      "y": -0.81,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": 1.14,
+      "y": -0.81,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "reserve",
+      "x": 2.28,
+      "y": -0.81,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": 3.42,
+      "y": -0.81,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": 4.56,
+      "y": -0.81,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.81,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.81,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.81,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.81,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.81,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.81,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.81,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.81,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "vertical",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJWZXJ0aWNhbCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi01LjcsInkiOi0wLjgxLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6InJlc2VydmUiLCJ4IjotNC41NiwieSI6LTAuODEsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjQyLCJ5IjotMC44MSwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuMjgsInkiOi0wLjgxLCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMS4xNCwieSI6LTAuODEsInoiOjE0fSx7ImlkIjoiejUiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjAuMCwieSI6LTAuODEsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjEuMTQsInkiOi0wLjgxLCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6InJlc2VydmUiLCJ4IjoyLjI4LCJ5IjotMC44MSwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJyZXNlcnZlIiwieCI6My40MiwieSI6LTAuODEsInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjQuNTYsInkiOi0wLjgxLCJ6IjoxOX0seyJpZCI6InoxMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS43LCJ5IjotMC44MSwieiI6MjB9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjgxLCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC44MSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuODEsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC44MSwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC44MSwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC44MSwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40MiwieSI6MC44MSwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "C8",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "C9",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "C10",
+          "role": "reserve",
+          "name": "Reserve (10 Cards)",
+          "desc": "10 open reserve cards available to pair at any time."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Cleared Pairs",
+          "desc": "Discarded pairs of matching rank."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty."
+        }
+      ]
+    }
+  }
+}

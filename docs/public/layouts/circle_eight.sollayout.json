@@ -1,0 +1,217 @@
+{
+  "spec": "card-layout/1",
+  "name": "Circle Eight",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "circle_eight",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDaXJjbGUgRWlnaHQiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InN0b2NrIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjotMi44NSwieSI6LTAuOCwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTAuOCwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuOCwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC44LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOCwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjgsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuOCwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Center Stock & Waste",
+          "desc": "44 cards in Stock; Draw 1 to Waste with 1 redeal (2 passes total)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": ""
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Ring of 8 Piles",
+          "desc": "Build UP regardless of suit (K wraps to A) from Waste; cards on the ring cannot be moved."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "spec": "card-layout/1",
+  "name": "Four Leaf Clovers",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 6.84,
+      "y": -0.83,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.83,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.83,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.83,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.83,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.83,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.83,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.0,
+      "y": 0.83,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.83,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.83,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.83,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.83,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.83,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.83,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "four_leaf_clovers",
+      "family": "Golf",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGb3VyIExlYWYgQ2xvdmVycyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjYuODQsInkiOi0wLjgzLCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi44NCwieSI6MC44MywieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjowLjgzLCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjU2LCJ5IjowLjgzLCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjgzLCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjgzLCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjowLjgzLCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjAsInkiOjAuODMsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuODMsInoiOjM3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuODMsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuODMsInoiOjM5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOjAuODMsInoiOjQwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuNywieSI6MC44MywieiI6NDEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6MC44MywieiI6NDIsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": "Start with an Ace; build up by +1 rank regardless of suit, wrapping K to A until all 52 cards are played."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; build up or down by 1 rank (wrapping K <-> A, single cards); empty spaces cannot be filled."
+        }
+      ]
+    }
+  }
+}

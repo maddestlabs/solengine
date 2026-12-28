@@ -1,0 +1,306 @@
+{
+  "spec": "card-layout/1",
+  "name": "Pathway",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -4.7,
+      "y": -0.09,
+      "z": 10
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -4.7,
+      "y": -1.89,
+      "rot": 3.0,
+      "z": 11
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -3.96,
+      "y": -3.49,
+      "rot": 46.9,
+      "z": 12
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.32,
+      "y": -4.12,
+      "rot": 90.7,
+      "z": 13
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.7,
+      "y": -3.44,
+      "rot": 134.6,
+      "z": 14
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -0.0,
+      "y": -1.83,
+      "rot": 178.5,
+      "z": 15
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.03,
+      "rot": 178.5,
+      "z": 16
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.7,
+      "y": 1.58,
+      "rot": 134.6,
+      "z": 17
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.32,
+      "y": 2.26,
+      "rot": 90.7,
+      "z": 18
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 3.96,
+      "y": 1.62,
+      "rot": 46.9,
+      "z": 19
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 4.7,
+      "y": 0.03,
+      "rot": 3.0,
+      "z": 20
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 4.7,
+      "y": -1.77,
+      "z": 21
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 4.12,
+      "rot": -4.0,
+      "z": 30
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 4.05,
+      "rot": -2.4,
+      "z": 31
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 4.02,
+      "rot": -0.8,
+      "z": 32
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 4.02,
+      "rot": 0.8,
+      "z": 33
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 4.05,
+      "rot": 2.4,
+      "z": 34
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 4.12,
+      "rot": 4.0,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "pathway",
+      "family": "Pathway",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQYXRod2F5IiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNywieSI6LTAuMDksInoiOjEwfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjcsInkiOi0xLjg5LCJyb3QiOjMuMCwieiI6MTF9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTYsInkiOi0zLjQ5LCJyb3QiOjQ2LjksInoiOjEyfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjMyLCJ5IjotNC4xMiwicm90Ijo5MC43LCJ6IjoxM30seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC43LCJ5IjotMy40NCwicm90IjoxMzQuNiwieiI6MTR9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuMCwieSI6LTEuODMsInJvdCI6MTc4LjUsInoiOjE1fSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6LTAuMDMsInJvdCI6MTc4LjUsInoiOjE2fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjcsInkiOjEuNTgsInJvdCI6MTM0LjYsInoiOjE3fSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjMyLCJ5IjoyLjI2LCJyb3QiOjkwLjcsInoiOjE4fSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk2LCJ5IjoxLjYyLCJyb3QiOjQ2LjksInoiOjE5fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjcsInkiOjAuMDMsInJvdCI6My4wLCJ6IjoyMH0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC43LCJ5IjotMS43NywieiI6MjF9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5Ijo0LjEyLCJyb3QiOi00LjAsInoiOjMwfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6NC4wNSwicm90IjotMi40LCJ6IjozMX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjQuMDIsInJvdCI6LTAuOCwieiI6MzJ9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjQuMDIsInJvdCI6MC44LCJ6IjozM30seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6NC4wNSwicm90IjoyLjQsInoiOjM0fSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5Ijo0LjEyLCJyb3QiOjQuMCwieiI6MzV9XX0",
+      "zones": [
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

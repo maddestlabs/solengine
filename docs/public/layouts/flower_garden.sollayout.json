@@ -1,0 +1,434 @@
+{
+  "spec": "card-layout/1",
+  "name": "Flower Garden",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z16",
+      "role": "foundation",
+      "x": -1.73,
+      "y": -2.66,
+      "z": 5
+    },
+    {
+      "id": "z17",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -2.66,
+      "z": 5
+    },
+    {
+      "id": "z18",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -2.66,
+      "z": 5
+    },
+    {
+      "id": "z19",
+      "role": "foundation",
+      "x": 1.73,
+      "y": -2.66,
+      "z": 5
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -3.12,
+      "y": -1.09,
+      "z": 10,
+      "fan": [
+        0.28,
+        0.17
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -1.88,
+      "y": -1.09,
+      "z": 11,
+      "fan": [
+        0.28,
+        0.17
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -0.62,
+      "y": -1.09,
+      "z": 12,
+      "fan": [
+        0.28,
+        0.17
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 0.62,
+      "y": -1.09,
+      "z": 13,
+      "fan": [
+        0.28,
+        0.17
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 1.88,
+      "y": -1.09,
+      "z": 14,
+      "fan": [
+        0.28,
+        0.17
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 3.12,
+      "y": -1.09,
+      "z": 15,
+      "fan": [
+        0.28,
+        0.17
+      ]
+    },
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -4.65,
+      "y": 2.66,
+      "z": 30
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -4.03,
+      "y": 2.66,
+      "z": 31
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -3.41,
+      "y": 2.66,
+      "z": 32
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -2.79,
+      "y": 2.66,
+      "z": 33
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -2.17,
+      "y": 2.66,
+      "z": 34
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": -1.55,
+      "y": 2.66,
+      "z": 35
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": -0.93,
+      "y": 2.66,
+      "z": 36
+    },
+    {
+      "id": "z7",
+      "role": "reserve",
+      "x": -0.31,
+      "y": 2.66,
+      "z": 37
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": 0.31,
+      "y": 2.66,
+      "z": 38
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": 0.93,
+      "y": 2.66,
+      "z": 39
+    },
+    {
+      "id": "z10",
+      "role": "reserve",
+      "x": 1.55,
+      "y": 2.66,
+      "z": 40
+    },
+    {
+      "id": "z11",
+      "role": "reserve",
+      "x": 2.17,
+      "y": 2.66,
+      "z": 41
+    },
+    {
+      "id": "z12",
+      "role": "reserve",
+      "x": 2.79,
+      "y": 2.66,
+      "z": 42
+    },
+    {
+      "id": "z13",
+      "role": "reserve",
+      "x": 3.41,
+      "y": 2.66,
+      "z": 43
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": 4.03,
+      "y": 2.66,
+      "z": 44
+    },
+    {
+      "id": "z15",
+      "role": "reserve",
+      "x": 4.65,
+      "y": 2.66,
+      "z": 45
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "flower_garden",
+      "family": "Flower Garden",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGbG93ZXIgR2FyZGVuIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MTYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjczLCJ5IjotMi42NiwieiI6NX0seyJpZCI6InoxNyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0yLjY2LCJ6Ijo1fSx7ImlkIjoiejE4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMi42NiwieiI6NX0seyJpZCI6InoxOSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MywieSI6LTIuNjYsInoiOjV9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjEyLCJ5IjotMS4wOSwieiI6MTAsImZhbiI6WzAuMjgsMC4xN119LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjg4LCJ5IjotMS4wOSwieiI6MTEsImZhbiI6WzAuMjgsMC4xN119LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjYyLCJ5IjotMS4wOSwieiI6MTIsImZhbiI6WzAuMjgsMC4xN119LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNjIsInkiOi0xLjA5LCJ6IjoxMywiZmFuIjpbMC4yOCwwLjE3XX0seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS44OCwieSI6LTEuMDksInoiOjE0LCJmYW4iOlswLjI4LDAuMTddfSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjEyLCJ5IjotMS4wOSwieiI6MTUsImZhbiI6WzAuMjgsMC4xN119LHsiaWQiOiJ6MCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTQuNjUsInkiOjIuNjYsInoiOjMwfSx7ImlkIjoiejEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi00LjAzLCJ5IjoyLjY2LCJ6IjozMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMy40MSwieSI6Mi42NiwieiI6MzJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuNzksInkiOjIuNjYsInoiOjMzfSx7ImlkIjoiejQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0yLjE3LCJ5IjoyLjY2LCJ6IjozNH0seyJpZCI6Ino1Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMS41NSwieSI6Mi42NiwieiI6MzV9LHsiaWQiOiJ6NiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTAuOTMsInkiOjIuNjYsInoiOjM2fSx7ImlkIjoiejciLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0wLjMxLCJ5IjoyLjY2LCJ6IjozN30seyJpZCI6Ino4Iiwicm9sZSI6InJlc2VydmUiLCJ4IjowLjMxLCJ5IjoyLjY2LCJ6IjozOH0seyJpZCI6Ino5Iiwicm9sZSI6InJlc2VydmUiLCJ4IjowLjkzLCJ5IjoyLjY2LCJ6IjozOX0seyJpZCI6InoxMCIsInJvbGUiOiJyZXNlcnZlIiwieCI6MS41NSwieSI6Mi42NiwieiI6NDB9LHsiaWQiOiJ6MTEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjIuMTcsInkiOjIuNjYsInoiOjQxfSx7ImlkIjoiejEyIiwicm9sZSI6InJlc2VydmUiLCJ4IjoyLjc5LCJ5IjoyLjY2LCJ6Ijo0Mn0seyJpZCI6InoxMyIsInJvbGUiOiJyZXNlcnZlIiwieCI6My40MSwieSI6Mi42NiwieiI6NDN9LHsiaWQiOiJ6MTQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjQuMDMsInkiOjIuNjYsInoiOjQ0fSx7ImlkIjoiejE1Iiwicm9sZSI6InJlc2VydmUiLCJ4Ijo0LjY1LCJ5IjoyLjY2LCJ6Ijo0NX1dfQ",
+      "zones": [
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Flower Beds (1-6)",
+          "desc": "6 open columns of 6 cards. Build down by rank regardless of suit; single top cards only; any card fills an empty bed."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Flower Beds (1-6)",
+          "desc": "6 open columns of 6 cards. Build down by rank regardless of suit; single top cards only; any card fills an empty bed."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Flower Beds (1-6)",
+          "desc": "6 open columns of 6 cards. Build down by rank regardless of suit; single top cards only; any card fills an empty bed."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Flower Beds (1-6)",
+          "desc": "6 open columns of 6 cards. Build down by rank regardless of suit; single top cards only; any card fills an empty bed."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Flower Beds (1-6)",
+          "desc": "6 open columns of 6 cards. Build down by rank regardless of suit; single top cards only; any card fills an empty bed."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Flower Beds (1-6)",
+          "desc": "6 open columns of 6 cards. Build down by rank regardless of suit; single top cards only; any card fills an empty bed."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "C1",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "C8",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "C9",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "C10",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "C11",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "C12",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "C13",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "C14",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "C15",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "C16",
+          "role": "reserve",
+          "name": "The Bouquet (16 Cards)",
+          "desc": "16-card open reserve hand; every card is individually playable to Foundations or Flower Beds (cards cannot return to the Bouquet)."
+        }
+      ]
+    }
+  }
+}

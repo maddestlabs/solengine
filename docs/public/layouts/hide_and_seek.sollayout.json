@@ -1,0 +1,200 @@
+{
+  "spec": "card-layout/1",
+  "name": "Hide-and-Seek",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -2.59,
+      "z": 10
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.7,
+      "y": -2.24,
+      "z": 11
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 2.94,
+      "y": -1.3,
+      "z": 12
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 3.4,
+      "y": 0.0,
+      "z": 13
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 2.94,
+      "y": 1.29,
+      "z": 14
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.7,
+      "y": 2.24,
+      "z": 15
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.59,
+      "z": 16
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.7,
+      "y": 2.24,
+      "z": 17
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -2.94,
+      "y": 1.3,
+      "z": 18
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.4,
+      "y": 0.0,
+      "z": 19
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.94,
+      "y": -1.3,
+      "z": 20
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.7,
+      "y": -2.24,
+      "z": 21
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "hide_and_seek",
+      "family": "Clock",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJIaWRlLWFuZC1TZWVrIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMi41OSwieiI6MTB9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43LCJ5IjotMi4yNCwieiI6MTF9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi45NCwieSI6LTEuMywieiI6MTJ9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40LCJ5IjowLjAsInoiOjEzfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjIuOTQsInkiOjEuMjksInoiOjE0fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNywieSI6Mi4yNCwieiI6MTV9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoyLjU5LCJ6IjoxNn0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNywieSI6Mi4yNCwieiI6MTd9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjk0LCJ5IjoxLjMsInoiOjE4fSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40LCJ5IjowLjAsInoiOjE5fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi45NCwieSI6LTEuMywieiI6MjB9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcsInkiOi0yLjI0LCJ6IjoyMX1dfQ",
+      "zones": [
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Clock Piles (1-12)",
+          "desc": "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)."
+        }
+      ]
+    }
+  }
+}

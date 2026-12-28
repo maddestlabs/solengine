@@ -1,0 +1,365 @@
+{
+  "spec": "card-layout/1",
+  "name": "Mount Olympus",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -7.41,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -6.27,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.8,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.8,
+      "z": 23
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.8,
+      "z": 24
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 24
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.8,
+      "z": 25
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.8,
+      "z": 27
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.8,
+      "z": 28
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "mount_olympus",
+      "family": "Mount Olympus",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJNb3VudCBPbHltcHVzIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTcuNDEsInkiOi0wLjgsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi02LjI3LCJ5IjotMC44LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNS4xMywieSI6LTAuOCwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjg1LCJ5IjotMC44LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjE5fSx7ImlkIjoiejEwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMC44LCJ6IjoyMH0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6MC44LCJ6IjoyMH0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi44NSwieSI6LTAuOCwieiI6MjF9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjU2LCJ5IjowLjgsInoiOjIxfSx7ImlkIjoiejEyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMC44LCJ6IjoyMn0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjAuOCwieiI6MjJ9LHsiaWQiOiJ6MTMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0wLjgsInoiOjIzfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC44LCJ6IjoyM30seyJpZCI6InoxNCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni4yNywieSI6LTAuOCwieiI6MjR9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjowLjgsInoiOjI0fSx7ImlkIjoiejE1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMC44LCJ6IjoyNX0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgsInoiOjI1fSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjgsInoiOjI2fSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjowLjgsInoiOjI3fSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjgsInoiOjI4fV19",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T1",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T2",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T3",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T4",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T5",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Foundations (16)",
+          "desc": "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T6",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T7",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T8",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T9",
+          "role": "tableau",
+          "name": "9 Tableau Columns",
+          "desc": "Build down by -2 in suit; empty spaces auto-refill while Stock lasts."
+        }
+      ]
+    }
+  }
+}

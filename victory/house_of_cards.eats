@@ -1,0 +1,223 @@
+# House of Cards — SolEngine Victory Animation
+# Autonomous 3D multi-tier card pyramid that builds itself, pauses, then collapses
+# into a tabletop physics scatter and rebuilds in a loop.
+
+px = {}
+py = {}
+pz = {}
+vx = {}
+vy = {}
+vz = {}
+rv_yaw = {}
+rv_pitch = {}
+rv_roll = {}
+st = {}
+
+def hoc_reset_physics(n):
+    i = 0
+    while i < n:
+        px[i] = 0.0
+        py[i] = 0.0
+        pz[i] = 0.0
+        vx[i] = 0.0
+        vy[i] = 0.0
+        vz[i] = 0.0
+        rv_yaw[i] = 0.0
+        rv_pitch[i] = 0.0
+        rv_roll[i] = 0.0
+        i = i + 1
+    st["collapsed"] = False
+    st["last_build_sfx"] = -1
+
+def hoc_init():
+    vic.set_trail(False)
+    st["cycle"] = -1
+    hoc_reset_physics(vic.card_count())
+
+def hoc_frame(t, dt):
+    n = vic.card_count()
+    w = vic.width()
+    h = vic.height()
+    cw = vic.card_w()
+    ch = vic.card_h()
+    cx = w * 0.5
+    base_y = h * 0.72
+
+    # 11-second autonomous cycle:
+    # 0.0 - 4.2s: Build 4-story pyramid tier by tier
+    # 4.2 - 5.6s: Dramatic tremble before collapse
+    # 5.6 - 9.6s: Physics collapse & tabletop scatter
+    # 9.6 - 11.0s: Smooth gather back to base for next build
+    cycle_len = 11.0
+    cycle_idx = int(math.floor(t / cycle_len))
+    ct = t - cycle_idx * cycle_len
+
+    if cycle_idx != st["cycle"]:
+        st["cycle"] = cycle_idx
+        hoc_reset_physics(n)
+
+    # Pyramid geometry: 4 rows (base=6 pairs, 5, 4, 3 -> up to 52 cards)
+    # Each A-frame pair uses 2 leaning cards + 1 horizontal floor card between pairs
+    slot_w = cw * 0.92
+    tier_h = ch * 0.62
+
+    if ct < 5.6:
+        # Building + tremble phase
+        tremble = 0.0
+        if ct > 4.2:
+            tremble = vic.smoothstep(4.2, 5.55, ct)
+
+        # Trigger subtle placement clicks during build
+        step_card = int(math.floor((ct / 4.0) * n))
+        if step_card > st["last_build_sfx"] and step_card < n:
+            st["last_build_sfx"] = step_card
+            if (step_card % 3) == 0:
+                vic.play_sfx("place", 0.38, (vic.hash(step_card + 11) - 0.5) * 0.8, 0.95 + 0.25 * (step_card / max(1, n)))
+
+        i = 0
+        while i < n:
+            # Map card index to pyramid tier (0..4)
+            tier = 0
+            idx_in_tier = i
+            tier_cap = 16
+            if idx_in_tier >= 16:
+                idx_in_tier = idx_in_tier - 16
+                tier = 1
+                tier_cap = 13
+            if idx_in_tier >= 13 and tier == 1:
+                idx_in_tier = idx_in_tier - 13
+                tier = 2
+                tier_cap = 10
+            if idx_in_tier >= 10 and tier == 2:
+                idx_in_tier = idx_in_tier - 10
+                tier = 3
+                tier_cap = 7
+            if idx_in_tier >= 7 and tier == 3:
+                idx_in_tier = idx_in_tier - 7
+                tier = 4
+                tier_cap = 6
+
+            cols = max(1, int(math.floor(tier_cap / 2.0)))
+            col = idx_in_tier % cols
+            side = int(math.floor(idx_in_tier / cols)) % 2
+
+            row_w = (cols - 1) * slot_w
+            tx = cx - row_w * 0.5 + col * slot_w
+            lean = -0.34
+            if side == 1:
+                lean = 0.34
+                tx = tx + cw * 0.22
+            else:
+                tx = tx - cw * 0.22
+
+            ty = base_y - tier * tier_h
+            tz = 26.0 + tier * 38.0 + side * 6.0
+
+            # Wobble increases with height before collapse
+            wob = tremble * (1.0 + tier * 0.65)
+            wx = math.sin(ct * 26.0 + i * 1.7) * wob * 6.5
+            wy = math.cos(ct * 22.0 + i * 2.1) * wob * 3.0
+
+            # Staggered arrival time
+            start_t = (i / max(1, n)) * 3.4
+            arr = vic.smoothstep(start_t, start_t + 0.55, ct)
+            sx = vic.start_x(i)
+            sy = vic.start_y(i)
+            if cycle_idx > 0:
+                sx = cx + (vic.hash(i * 13 + cycle_idx) - 0.5) * w * 0.7
+                sy = h * 0.85
+
+            x = vic.lerp(sx, tx + wx, arr)
+            y = vic.lerp(sy, ty + wy, arr)
+            z = vic.lerp(2.0, tz, arr) + math.sin(arr * math.pi) * 65.0
+            yaw = lean * arr
+            pitch = (0.35 + wob * 0.14 * math.sin(ct * 19.0 + i)) * arr
+            roll = (lean * 0.45 + wob * 0.12 * math.cos(ct * 21.0 + i)) * arr
+
+            px[i] = x
+            py[i] = y
+            pz[i] = z
+            vic.set_card(i, x, y, z, yaw, pitch, roll, scale=0.84)
+            i = i + 1
+    else:
+        # Collapse & scatter phase
+        if not st["collapsed"]:
+            st["collapsed"] = True
+            vic.play_sfx("shuffle", 0.85, 0.0, 0.92)
+            vic.play_sfx("snap", 0.70, -0.35, 1.05)
+            vic.play_sfx("snap", 0.70, 0.35, 0.88)
+            i = 0
+            while i < n:
+                h1 = vic.hash(i * 31 + cycle_idx * 97 + 1) - 0.5
+                h2 = vic.hash(i * 37 + cycle_idx * 53 + 2) - 0.5
+                h3 = vic.hash(i * 41 + cycle_idx * 29 + 3)
+                dx = px[i] - cx
+                vx[i] = dx * 1.45 + h1 * 420.0
+                vy[i] = -140.0 + h2 * 260.0
+                vz[i] = 90.0 + h3 * 220.0
+                rv_yaw[i] = (vic.hash(i * 17 + 7) - 0.5) * 9.0
+                rv_pitch[i] = (vic.hash(i * 19 + 9) - 0.5) * 8.0
+                rv_roll[i] = (vic.hash(i * 23 + 11) - 0.5) * 10.0
+                i = i + 1
+
+        fall_t = ct - 5.6
+        gather = vic.smoothstep(9.6, 10.95, ct)
+        i = 0
+        while i < n:
+            # Integrate 3D gravity onto felt (z = 0)
+            vz[i] = vz[i] - 580.0 * dt
+            px[i] = px[i] + vx[i] * dt
+            py[i] = py[i] + vy[i] * dt
+            pz[i] = pz[i] + vz[i] * dt
+
+            if pz[i] < 1.0:
+                pz[i] = 1.0
+                if abs(vz[i]) > 35.0:
+                    vz[i] = -vz[i] * 0.34
+                    vx[i] = vx[i] * 0.72
+                    vy[i] = vy[i] * 0.72
+                    rv_yaw[i] = rv_yaw[i] * 0.5
+                    rv_pitch[i] = rv_pitch[i] * 0.5
+                    rv_roll[i] = rv_roll[i] * 0.65
+                else:
+                    vz[i] = 0.0
+                    vx[i] = vx[i] * max(0.0, 1.0 - 4.5 * dt)
+                    vy[i] = vy[i] * max(0.0, 1.0 - 4.5 * dt)
+                    rv_yaw[i] = rv_yaw[i] * max(0.0, 1.0 - 6.0 * dt)
+                    rv_pitch[i] = rv_pitch[i] * max(0.0, 1.0 - 6.0 * dt)
+                    rv_roll[i] = rv_roll[i] * max(0.0, 1.0 - 6.0 * dt)
+
+            # Soft keep-in-bounds
+            margin = cw * 0.6
+            if px[i] < margin:
+                px[i] = margin
+                vx[i] = abs(vx[i]) * 0.55
+            elif px[i] > w - margin:
+                px[i] = w - margin
+                vx[i] = -abs(vx[i]) * 0.55
+            if py[i] < margin:
+                py[i] = margin
+                vy[i] = abs(vy[i]) * 0.55
+            elif py[i] > h - margin:
+                py[i] = h - margin
+                vy[i] = -abs(vy[i]) * 0.55
+
+            gx = vic.lerp(px[i], cx, gather)
+            gy = vic.lerp(py[i], h * 0.82, gather)
+            gz = vic.lerp(pz[i], 10.0 + i * 0.4, gather)
+
+            yaw = vic.lerp(rv_yaw[i] * fall_t, 0.0, gather)
+            pitch = vic.lerp(rv_pitch[i] * fall_t * 0.35, 0.0, gather)
+            roll = vic.lerp(rv_roll[i] * fall_t, 0.0, gather)
+            vic.set_card(i, gx, gy, gz, yaw, pitch, roll, scale=0.84)
+            i = i + 1
+
+sol.define_victory_anim({
+    id: "house_of_cards",
+    name: "House of Cards",
+    author: "SolEngine",
+    description: "Cards build a 3D multi-tier pyramid, tremble, and collapse across the felt.",
+    source: "all_piles",
+    on_init: hoc_init,
+    on_frame: hoc_frame
+})

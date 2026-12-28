@@ -1,0 +1,410 @@
+{
+  "klondike_draw_1": {
+    "name": "Klondike (1 Karta)",
+    "description": "Klasyczny pasjans. Buduj malejąco naprzemiennymi kolorami; dobieraj po 1 karcie."
+  },
+  "klondike_draw_3": {
+    "name": "Klondike (3 Karty)",
+    "description": "Standard turniejowy. Dobieranie po trzy karty z nielimitowanym tasowaniem."
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Otwarta gra strategiczna z 4 wolnymi komórkami; prawie każde rozdanie ma rozwiązanie."
+  },
+  "spider_1_suit": {
+    "name": "Pająk (1 Kolor)",
+    "description": "Spokojny Pająk tylko w Pikach; układaj pełne sekwencje od Króla do Asa."
+  },
+  "spider_2_suits": {
+    "name": "Pająk (2 Kolory)",
+    "description": "Wyważone wyzwanie z Pikami i Kierami na dwóch taliach."
+  },
+  "spider_4_suits": {
+    "name": "Pająk (4 Kolory)",
+    "description": "Pełny klasyczny Pająk wszystkimi czterema kolorami z dwóch talii."
+  },
+  "golf": {
+    "name": "Golf",
+    "description": "Oczyść 7 kolumn, zagrywając karty o ±1 wyższe lub niższe od bazy."
+  },
+  "tripeaks": {
+    "name": "TriPeaks",
+    "description": "Oczyść trzy szczyty, łącząc karty o wartości ±1 (Król łączy się z Asem)."
+  },
+  "pyramid": {
+    "name": "Piramida",
+    "description": "Usuwaj odkryte pary kart o sumie 13; Króle schodzą pojedynczo."
+  },
+  "yukon": {
+    "name": "Jukon",
+    "description": "Przenoś dowolne odkryte grupy kart; buduj malejąco naprzemiennymi barwami."
+  },
+  "canfield": {
+    "name": "Canfield",
+    "description": "Kasynowy klasyk z rezerwą 13 kart i cyklicznymi bazami."
+  },
+  "forty_thieves": {
+    "name": "Czterdziestu Rozbójników",
+    "description": "Strategiczny pasjans na dwie talie; buduj w kolorze po jednej karcie."
+  },
+  "bakers_dozen": {
+    "name": "Tuzin Piekarza",
+    "description": "13 odkrytych kolumn z Królami na spodzie; buduj malejąco bez koloru."
+  },
+  "aces_up": {
+    "name": "Asy w Górę",
+    "description": "Odrzucaj niższe karty tego samego koloru, aż zostaną same cztery Asy."
+  },
+  "accordion": {
+    "name": "Akordeon",
+    "description": "Złóż całą talię w jeden stos, przekładając karty o 1 lub 3 miejsca w lewo."
+  },
+  "clock": {
+    "name": "Zegar",
+    "description": "Ułóż każdą kartę na właściwej godzinie przed odkryciem czterech Króli."
+  },
+  "scorpion": {
+    "name": "Skorpion",
+    "description": "Jak Pająk, lecz z przenoszeniem dowolnych odkrytych grup; układaj w kolorze."
+  },
+  "black_hole": {
+    "name": "Czarna Dziura",
+    "description": "Oczyść 17 wachlarzy na Asa Pik, zagrywając karty ±1."
+  },
+  "scoundrel": {
+    "name": "Łotr (Scoundrel)",
+    "description": "44-kartowy pasjans lochowy. Piki i Trefle to potwory, Kara to broń, Kiery to mikstury. Przetrwaj talię!"
+  },
+  "bakers_game": {
+    "name": "Gra Piekarza",
+    "description": "Historyczny poprzednik FreeCell. Ścisłe układanie w tym samym kolorze; czysta strategia."
+  },
+  "beleaguered_castle": {
+    "name": "Oblężony Zamek",
+    "description": "Wiktoriański klasyk z odkrytymi kartami. 4 Asy na fundamentach; 8 kolumn po 6 kart; układaj malejąco bez względu na kolor."
+  },
+  "eight_off": {
+    "name": "Osiem Wolnych",
+    "description": "8 wolnych pól (4 zajęte na starcie). Układaj malejąco w tym samym kolorze; tylko Króle na puste kolumny."
+  },
+  "calculation": {
+    "name": "Kalkulacja",
+    "description": "Klasyk czystej strategii. Buduj 4 fundamenty bez koloru skokami +1, +2, +3 i +4 aż do Króli przez 4 stosy pomocnicze."
+  },
+  "double_klondike": {
+    "name": "Podwójny Klondike",
+    "description": "Klondike z dwóch talii z 9 kolumnami i 8 fundamentami. Naprzemienne barwy; tylko Króle na puste pola; dobieranie po 3."
+  },
+  "seahaven_towers": {
+    "name": "Wieże Seahaven",
+    "description": "10 kolumn po 5 kart, 4 wolne pola (2 zajęte). Układaj w tym samym kolorze; tylko Króle na puste miejsca."
+  },
+  "russian_solitaire": {
+    "name": "Pasjans Rosyjski",
+    "description": "Wymagający brat Jukonu. Dowolny odkryty stos można przenieść, ale układa się wyłącznie w tym samym kolorze."
+  },
+  "memory": {
+    "name": "Memory",
+    "description": "24-kartowe Memory (od 9 do Asa, 12 par) na planszy 8×3. Odkrywaj pary tej samej wartości."
+  },
+  "klondike_vegas": {
+    "name": "Klondike (Vegas)",
+    "description": "Kasynowy Klondike z Las Vegas. Wpisowe $52, $5 za kartę na fundamencie; 1 przejście przez talię (dobieranie po 1)."
+  },
+  "poker_squares": {
+    "name": "Kwadraty Pokerowe",
+    "description": "Klasyczna łamigłówka 5×5. Ułóż 25 kart w 10 układów pokerowych (5 wierszy + 5 kolumn); zdobądź 100+ pkt."
+  },
+  "spiderette": {
+    "name": "Pajączek (Spiderette)",
+    "description": "Kompaktowy Pająk z 1 talii na 7 kolumnach jak w Klondike. Układaj malejące sekwencje od Króla do Asa w jednym kolorze."
+  },
+  "clock_patience": {
+    "name": "Zegar",
+    "description": "Klasyczny pasjans zegarowy. Wsuwaj każdą kartę pod odpowiednią godzinę (A=1..D=12, K=środek) zanim odkryjesz 4. Króla."
+  },
+  "flower_garden": {
+    "name": "Ogród Kwiatowy",
+    "description": "Wiktoriański klasyk. 6 grządek po 6 kart oraz otwarty Bukiet 16 kart dostępnych w każdej chwili."
+  },
+  "la_belle_lucie": {
+    "name": "Piękna Łucja",
+    "description": "18 wachlarzy kart. Układaj malejąco w jednym kolorze; ruszasz tylko wierzchnią kartę; puste miejsca pozostają puste."
+  },
+  "crescent": {
+    "name": "Półksiężyc",
+    "description": "16 odkrytych stosów po 6 kart wokół 4 fundamentów rosnących i 4 malejących. Układaj ±1 w kolorze (K↔A); do 3 przesunięć."
+  },
+  "gaps": {
+    "name": "Luki (Montana)",
+    "description": "Klasyczna układanka 4×13. Przesuwaj karty w luki, tworząc wiersze od 2 do Króla w kolorach; 2 częściowe przetasowania."
+  },
+  "monte_carlo": {
+    "name": "Monte Carlo",
+    "description": "Siatka 5×5 na pary. Usuwaj sąsiadujące (także po przekątnej) pary tej samej rangi; kliknij talię, aby zsunąć karty."
+  },
+  "penguin": {
+    "name": "Pingwin",
+    "description": "Otwarty klasyk Davida Parletta. 7 wolnych pól, dynamiczna ranga bazowa i cykliczne sekwencje w jednym kolorze."
+  },
+  "bisley": {
+    "name": "Bisley",
+    "description": "Angielski klasyk z podwójnymi fundamentami. 4 Asy rosną, a 4 Króle maleją w kolorze aż do spotkania na 13 kolumnach."
+  },
+  "cruel": {
+    "name": "Okrutny",
+    "description": "Otwarta łamigłówka z 4 Asami na starcie, 12 stosami po 4 karty, budowaniem w kolorze i nielimitowanymi przetasowaniami po 4."
+  },
+  "easthaven": {
+    "name": "Easthaven",
+    "description": "Zasady Klondike z rozdaniem jak w Pająku. Kliknij talię, aby rozdać po 1 karcie na wszystkie 7 kolumn."
+  },
+  "osmosis": {
+    "name": "Osmoza",
+    "description": "Górny fundament przyjmuje każdą kartę swojego koloru; niższe przyjmują tylko rangi już obecne wyżej. Dobieranie po 3."
+  },
+  "giza": {
+    "name": "Giza",
+    "description": "Otwarty wariant Piramidy. Wszystkie 24 karty rezerwy są widoczne w 8 kolumnach po 3; łącz karty dające sumę 13."
+  },
+  "wasp": {
+    "name": "Osa",
+    "description": "Łagodniejszy wariant Skorpiona. Układaj w kolorze; każdy odkryty stos się rusza; dowolna karta wypełnia puste miejsce."
+  },
+  "alaska": {
+    "name": "Alaska",
+    "description": "Wariant Jukonu. Układaj w górę lub w dół w tym samym kolorze; każdy odkryty stos się rusza; tylko Króle na puste pola."
+  },
+  "bowling_solitaire": {
+    "name": "Kręgle",
+    "description": "10-rundowy klasyk Sida Sacksona. Wybierz 1–3 sąsiednie kręgle, których suma mod 10 równa się karcie Kuli. Zdobądź 100+!"
+  },
+  "miss_milligan": {
+    "name": "Panna Milligan",
+    "description": "Klasyk z 2 talii z kieszenią pomocniczą. 8 otwartych kolumn; po wyczerpaniu talii odblokowuje się kieszeń na stosy."
+  },
+  "black_hole_infinite": {
+    "name": "Czarna Dziura Nieskończona",
+    "description": "Generatywna Czarna Dziura z unikalnymi orbitami, spiralami i kaskadami z 51 odkrytych kart (±1 ranga)."
+  },
+  "card_mahjong_infinite": {
+    "name": "Karciany Mahjong Nieskończony",
+    "description": "Generatywny karciany Mahjong 3D dla każdego ziarna. Łącz odsłonięte pary tej samej rangi od górnych warstw."
+  },
+  "tri_peaks_infinite": {
+    "name": "TriPeaks Nieskończony",
+    "description": "Generatywny TriPeaks z unikalnymi szczytami, dolinami i falami. Zbieraj odkryte karty ±1 ranga (K↔A)."
+  },
+  "aces_and_kings": {
+    "name": "Asy i Króle",
+    "description": "Taktyczny pasjans z dwóch talii. 4 fundamenty od A do K i 4 od K do A bez koloru, z dwiema rezerwami po 13 kart."
+  },
+  "free_table": {
+    "name": "Wolny Stół",
+    "description": "Swobodny stół karciany dla purystów. Twórz do 5 talii i jokerów, przenoś stosy, odwracaj, tasuj i układaj bez ograniczeń."
+  },
+  "solitaire_forge": {
+    "name": "Kuźnia Pasjansów",
+    "description": "Proceduralny generator tworzący unikalną planszę i zasady dla każdego ziarna — zawsze w 100% rozwiązywalny."
+  },
+  "double_easthaven": {
+    "name": "Podwójny Easthaven",
+    "description": "Dwutaliowy Easthaven (Cygan). 8 kolumn po 3 karty; barwy naprzemienne; dowolna karta na puste pole; talia rozdaje wszędzie."
+  },
+  "elevens": {
+    "name": "Jedenastki",
+    "description": "Układanka 3×3. Łącz pary sumujące się do 11 (A+10..5+6) lub usuwaj razem królewskie trio W-D-K."
+  },
+  "forty_and_eight": {
+    "name": "Czterdzieści i Osiem",
+    "description": "Brat Czterdziestu Rozbójników z 8 kolumnami po 5 kart i 1 przetasowaniem. Układaj w kolorze pojedynczo; dowolna karta na puste."
+  },
+  "intelligence": {
+    "name": "Inteligencja",
+    "description": "18 wachlarzy po 3 karty z dwóch talii. Układaj w górę lub w dół w kolorze; puste wachlarze dobierają 3 karty; 2 przetasowania."
+  },
+  "mrs_mop": {
+    "name": "Pani Mop",
+    "description": "Otwarty Pająk z 2 talii Charlesa Jewella. Wszystkie 104 karty odkryte w 13 kolumnach po 8, bez stosu dobierania."
+  },
+  "simple_simon": {
+    "name": "Prosty Szymon",
+    "description": "Otwarty 1-taliowy Pająk bez talii dobierania. Wszystkie 52 karty rozdane odkryte na 10 kolumn."
+  },
+  "thieves_of_egypt": {
+    "name": "Złodzieje Egiptu",
+    "description": "Dwutaliowa hybryda piramidowa w 10 kolumnach. Naprzemienne barwy; tylko Króle na puste; dobieranie po 1 z 1 przetasowaniem."
+  },
+  "will_o_the_wisp": {
+    "name": "Błędny Ognik",
+    "description": "Kompaktowy 1-taliowy Pająk na 7 kolumnach po 3 karty; rozdawaj rzędy po 7 kart z talii 31 kart."
+  },
+  "fourteens": {
+    "name": "Czternastki",
+    "description": "Otwarta układanka na 12 kolumnach. Usuwaj górne pary sumujące się do 14 (K+A, D+2, W+3, 10+4, 9+5, 8+6, 7+7)."
+  },
+  "napoleons_tomb": {
+    "name": "Grób Napoleona",
+    "description": "Radialny klasyk z 1 talii. Układaj centralny Grób od 6 do Asa (cyklicznie) i 4 rogi od 7 do Króla z pomocą 4 pól."
+  },
+  "thirteens": {
+    "name": "Trzynastki",
+    "description": "Klasyczne dodawanie 5×2. Łącz pary dające 13 lub klikaj pojedyncze Króle, aby je usunąć."
+  },
+  "windmill": {
+    "name": "Wiatrak",
+    "description": "Dwutaliowy klasyk. Buduj środek w górę do 52 kart (K→A) i 4 rogi od Króla do Asa z 8 skrzydeł."
+  },
+  "sir_tommy": {
+    "name": "Sir Tommy",
+    "description": "Najstarszy udokumentowany pasjans (1870). Buduj 4 fundamenty od Asa do Króla bez koloru, sortując na 4 stosy pomocnicze."
+  },
+  "sultan": {
+    "name": "Sułtan",
+    "description": "Król Kier zasiada w centrum; otocz go 8 Damami, budując pozostałe Króle i Asa Kier w górę kolorem (2 przetasowania)."
+  },
+  "terrace": {
+    "name": "Taras",
+    "description": "4 cykliczne fundamenty od rangi bazowej, rezerwa Tarasu (11 kart) i 6 kolumn naprzemiennych barw (bez przetasowań)."
+  },
+  "algerian": {
+    "name": "Algierski",
+    "description": "Klasyk z 2 talii (1905). 4 fundamenty rosną i 4 maleją w kolorze; 8 stosów ±1 w kolorze oraz 6 rezerw."
+  },
+  "alhambra": {
+    "name": "Alhambra",
+    "description": "Dwie talie: 4 Asy rosną i 4 Króle maleją w kolorze z 8 rezerw po 4 karty i stosu odrzuconych (±1 cyklicznie; 2 przetasowania)."
+  },
+  "cribbage_squares": {
+    "name": "Kwadraty Cribbage",
+    "description": "Klasyczna łamigłówka 4×4. Ułóż 16 kart, odkryj 17. kartę startową i zdobądź 61+ pkt w 8 rękach."
+  },
+  "streets_and_alleys": {
+    "name": "Ulice i Alejki",
+    "description": "Oblężony Zamek z Asami wtasowanymi na stół. Odkop Asy, aby zbudować fundamenty w górę kolorami."
+  },
+  "josephine": {
+    "name": "Józefina",
+    "description": "Jak Czterdziestu Rozbójników, ale pozwala przenosić razem uporządkowane sekwencje tego samego koloru."
+  },
+  "king_albert": {
+    "name": "Król Albert",
+    "description": "Otwarty 1-taliowy Klondike na 9 kolumnach plus 7-kartowa rezerwa belgijska; ruchy pojedyncze; dowolna karta na puste."
+  },
+  "perpetual_motion": {
+    "name": "Perpetuum Mobile",
+    "description": "Rozdawaj po 4 karty i układaj równe rangi w lewo. Czwórki znikają automatycznie; nielimitowane przetasowania bez tasowania."
+  },
+  "relaxed_pyramid": {
+    "name": "Piramida Relaks",
+    "description": "Łagodniejszy wariant Piramidy. Wygrywasz po oczyszczeniu wszystkich 28 kart piramidy, z nielimitowanymi przetasowaniami."
+  },
+  "saratoga_canfield": {
+    "name": "Canfield z Saratogi",
+    "description": "Oryginalne zasady kasyna z 1890 r. Wpisowe $52, $5 za kartę na fundamencie; 1 przejście (dobieranie po 3)."
+  },
+  "shamrocks": {
+    "name": "Koniczynki",
+    "description": "18 otwartych wachlarzy (maks. 3 karty). Układaj w górę lub w dół bez względu na kolor; puste miejsca nie są wypełniane."
+  },
+  "tuts_tomb": {
+    "name": "Grobowiec Tutenchamona",
+    "description": "Król Pik wieńczy Piramidę; dobieraj po 3 karty bez limitu przetasowań i usuwaj pary sumujące się do 13."
+  },
+  "fifty_two_card_pickup": {
+    "name": "Zbierz 52",
+    "description": "Słynny dziecięcy żart w wersji cyfrowej: 52 karty rozsypują się po stole i trzeba je pozbierać jedną po drugiej."
+  },
+  "agnes_sorel": {
+    "name": "Agnès Sorel",
+    "description": "Otwarty trójkąt 7 kolumn z losową rangą bazową. Układaj w tej samej barwie (A→K); puste miejsca zostają puste; bez przetasowań."
+  },
+  "ali_baba": {
+    "name": "Ali Baba",
+    "description": "Jednotaliowi Czterdziestu Rozbójników w 10 kolumnach po 4. Przenoś sekwencje tego samego koloru; dowolna karta na puste."
+  },
+  "all_in_a_row": {
+    "name": "Wszystkie w Rzędzie",
+    "description": "Otwarty Golf bez talii (13 kolumn po 4 odkryte). Zacznij dowolną kartą i wyczyść stół ±1 (K↔A)."
+  },
+  "buffalo_bill": {
+    "name": "Buffalo Bill",
+    "description": "Otwarty pasjans z 2 talii Davida Parletta: 26 wachlarzy po 4 karty i 8 pól rezerwy. 4 fundamenty rosną i 4 maleją kolorem."
+  },
+  "canister": {
+    "name": "Kanister",
+    "description": "Otwarty pasjans z 1 talii w 8 kolumnach bez stosu dobierania. Układaj malejąco bez koloru całymi sekwencjami."
+  },
+  "demons_and_thieves": {
+    "name": "Demony i Złodzieje",
+    "description": "Dwutaliowa hybryda Canfielda i Czterdziestu Rozbójników: 8 cyklicznych fundamentów, rezerwa 13 kart, 4 kolumny naprzemienne i 5 kolorowych."
+  },
+  "eight_by_eight": {
+    "name": "Osiem na Osiem",
+    "description": "Otwarta plansza 8×8 z dwóch talii (malejąco bez koloru) i malejącym dobieraniem: po 3, potem 2, potem 1."
+  },
+  "four_leaf_clovers": {
+    "name": "Czterolistne Koniczyny",
+    "description": "13 odkrytych stosów po 4 karty i 1 ciągły fundament czterokrotnie od Asa do Króla. Stół ±1 cyklicznie bez koloru."
+  },
+  "new_york": {
+    "name": "Nowy Jork",
+    "description": "Strategia z 2 talii z 3 wybieranymi stosami odrzuconych. Cykliczne fundamenty w kolorze; 8 kolumn naprzemiennych; bez przetasowań."
+  },
+  "nines": {
+    "name": "Dziewiątki",
+    "description": "Pasjans sumy 9 na planszy 3×3. Usuwaj pary dające 9, pojedyncze dziewiątki i czwórki 10-W-D-K; luki uzupełnia talia."
+  },
+  "rainbow": {
+    "name": "Tęcza",
+    "description": "Łagodny kuzyn Canfielda. Układaj na stole malejąco bez względu na kolor; dobieranie po 1 bez przetasowań."
+  },
+  "somerset": {
+    "name": "Somerset",
+    "description": "Otwarty 1-taliowy Klondike na 10 kolumnach bez talii dobierania. Barwy naprzemienne po 1 karcie; dowolna karta na puste."
+  },
+  "spiderette_one_suit": {
+    "name": "Spiderette (1 Kolor)",
+    "description": "Relaksacyjny Spiderette w 1 kolorze: wszystkie 52 karty to Piki na 7 kolumnach. Ułóż 4 pełne sekwencje od Króla do Asa."
+  },
+  "squadron": {
+    "name": "Eskadra",
+    "description": "Przystępni Czterdziestu Rozbójników z 3 polami rezerwy i 10 kolumnami po 4. Układaj w kolorze pojedynczo; dobieranie po 1."
+  },
+  "st_helena": {
+    "name": "Święta Helena",
+    "description": "4 Króle maleją i 4 Asy rosną w kolorze pośród 12 otwartych stosów (±1 bez koloru i zawijania). 2 przetasowania bez tasowania."
+  },
+  "triple_freecell": {
+    "name": "Potrójny FreeCell",
+    "description": "Wielki FreeCell z trzech talii (156 kart): 10 wolnych pól, 12 fundamentów i 13 otwartych kolumn po 12 kart."
+  },
+  "triple_klondike": {
+    "name": "Potrójny Klondike",
+    "description": "Klondike z trzech talii (156 kart) w trójkącie 13 kolumn, 12 fundamentów, tylko Króle na puste i nielimitowane dobieranie po 1."
+  },
+  "variegated_canfield": {
+    "name": "Barwny Canfield",
+    "description": "Dwutaliowy Canfield z 8 Asami na starcie, rezerwą 13 kart i 5 kolumnami naprzemiennych barw. Dobieranie po 3, 2 przetasowania."
+  },
+  "auld_lang_syne": {
+    "name": "Auld Lang Syne",
+    "description": "Wiktoriańska ciekawostka: 4 Asy startowe rosną bez koloru; brak budowania na stole; rozdawanie po 4 karty naraz."
+  },
+  "spiderette_two_suits": {
+    "name": "Spiderette (2 Kolory)",
+    "description": "Wyważony Spiderette w 2 kolorach (Piki i Kiery) na 7 kolumnach. Ułóż 4 pełne sekwencje od Króla do Asa."
+  },
+  "archway": {
+    "name": "Łuk",
+    "description": "Otwarty pasjans z 2 talii Davida Parletta. 4 Asy rosną i 4 Króle maleją w kolorze z 4 kolumn i 13 rezerw."
+  },
+  "backbone": {
+    "name": "Kręgosłup",
+    "description": "Dwie talie z dwiema skośnymi kolumnami zablokowanymi kartą Czapką. Najpierw zdejmij Czapkę i buduj 8 żeber w kolorze."
+  },
+  "tri_peaks": {
+    "name": "TriPeaks",
+    "description": "Szybkie usuwanie szczytów. Odkładaj karty o ±1 wyższe lub niższe; przejście Król-As dozwolone."
+  }
+}

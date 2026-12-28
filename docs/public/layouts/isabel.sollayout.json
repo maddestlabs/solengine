@@ -1,0 +1,230 @@
+{
+  "spec": "card-layout/1",
+  "name": "Isabel",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.03,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.03,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.03,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 1.57,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 1.57,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 1.57,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.57,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 1.57,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 1.57,
+      "z": 32
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "isabel",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJJc2FiZWwiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0xLjU3LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MC4wMywieiI6MjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuMDMsInoiOjIxfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjowLjAzLCJ6IjoyMn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuMDMsInoiOjIzfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuMDMsInoiOjI0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuMDMsInoiOjI1fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuMDMsInoiOjI2fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjoxLjU3LCJ6IjoyN30seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MS41NywieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjoxLjU3LCJ6IjoyOX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoxLjU3LCJ6IjozMH0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MS41NywieiI6MzF9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjEuNTcsInoiOjMyfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared equal-rank pairs."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau (13 x 4 Open)",
+          "desc": "All 52 cards face-up; pair exposed top cards of equal rank."
+        }
+      ]
+    }
+  }
+}

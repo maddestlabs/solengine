@@ -1,0 +1,230 @@
+{
+  "spec": "card-layout/1",
+  "name": "Rosamund's Bower",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -1.48,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -1.48,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -1.48,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -1.48,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.06,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.06,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.06,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.06,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "waste",
+      "x": -1.71,
+      "y": 1.6,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.6,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.6,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.6,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.14,
+      "z": 32
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "rosamunds_bower",
+      "family": "King's Audience",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSb3NhbXVuZCdzIEJvd2VyIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMy4xNCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0xLjQ4LCJ6IjoyMH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTEuNDgsInoiOjIxfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0xLjQ4LCJ6IjoyMn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMS40OCwieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuMDYsInoiOjI0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjA2LCJ6IjoyNX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjA2LCJ6IjoyNn0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjA2LCJ6IjoyN30seyJpZCI6Ino5Iiwicm9sZSI6Indhc3RlIiwieCI6LTEuNzEsInkiOjEuNiwieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoxLjYsInoiOjI5fSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjoxLjYsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoxLjYsInoiOjMxfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6My4xNCwieiI6MzJ9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation (starts JS)",
+          "desc": "Build down regardless of suit, wrapping A to K."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "8 Bower Guards",
+          "desc": "Auto-refill from the 7 face-down King's Guards."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "WST",
+          "role": "waste",
+          "name": "3 Waste Piles",
+          "desc": "Park drawn cards here; 1 redeal."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "3 Waste Piles",
+          "desc": "Park drawn cards here; 1 redeal."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "3 Waste Piles",
+          "desc": "Park drawn cards here; 1 redeal."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "3 Waste Piles",
+          "desc": "Park drawn cards here; 1 redeal."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "3 Waste Piles",
+          "desc": "Park drawn cards here; 1 redeal."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,410 @@
+{
+  "klondike_draw_1": {
+    "name": "Klondike (Robar 1)",
+    "description": "El solitario clásico. Construye en orden descendente alternando colores; roba 1 carta al descarte."
+  },
+  "klondike_draw_3": {
+    "name": "Klondike (Robar 3)",
+    "description": "Klondike clásico de casino. Voltea 3 cartas del mazo cada vez; reciclajes ilimitados."
+  },
+  "freecell": {
+    "name": "Carta Blanca (FreeCell)",
+    "description": "Juego abierto de pura estrategia. 4 celdas libres de reserva; casi toda mano es resoluble."
+  },
+  "spider_1_suit": {
+    "name": "Araña (1 Palo)",
+    "description": "Spider relajado de iniciación. Todas las cartas son Picas; forma escaleras completas de Rey a As."
+  },
+  "spider_2_suits": {
+    "name": "Araña (2 Palos)",
+    "description": "Spider equilibrado de dos palos (Picas y Corazones). Forma 8 escaleras completas de Rey a As."
+  },
+  "spider_4_suits": {
+    "name": "Araña (4 Palos)",
+    "description": "La prueba definitiva de paciencia. Los 4 palos en 2 barajas; construye escaleras descendentes del mismo palo."
+  },
+  "golf": {
+    "name": "Golf",
+    "description": "Solitario rápido de eliminación. Apila cartas a ±1 rango sobre la base; los Reyes cierran la cadena."
+  },
+  "tripeaks": {
+    "name": "TriPeaks",
+    "description": "Eliminación rápida de picos. Apila cartas a ±1 rango sobre la base; se permite enlazar Rey y As."
+  },
+  "pyramid": {
+    "name": "Pirámide",
+    "description": "Empareja cartas descubiertas que sumen 13 (As=1, J=11, Q=12, K=13 sola). 2 reciclajes."
+  },
+  "yukon": {
+    "name": "Yukon",
+    "description": "Clásico muy querido. Cualquier pila boca arriba se puede mover sin importar la secuencia; solo Reyes en vacíos."
+  },
+  "canfield": {
+    "name": "Canfield",
+    "description": "Famoso clásico de casino de Saratoga. Reserva de 13 cartas, cascadas alternas cíclicas y carta base."
+  },
+  "forty_thieves": {
+    "name": "Cuarenta Ladrones",
+    "description": "Clásico estratégico de 2 barajas. Construye en el mismo palo; movimiento de una sola carta; 8 fundaciones."
+  },
+  "bakers_dozen": {
+    "name": "Docena del Panadero",
+    "description": "13 columnas de 4 cartas abiertas. Baja sin importar el palo; los Reyes bajan al fondo; vacíos quedan vacíos."
+  },
+  "aces_up": {
+    "name": "Ases Arriba",
+    "description": "Clásico rápido. Descarta cualquier carta superior superada por otra del mismo palo; deja solo los 4 Ases."
+  },
+  "accordion": {
+    "name": "Acordeón",
+    "description": "Legendario puzle de compresión. Apila 1 o 3 espacios a la izquierda sobre igual palo o rango hasta dejar 1 sola pila."
+  },
+  "clock": {
+    "name": "Reloj",
+    "description": "Clásico radial de 12 horas. Coloca cada carta en su hora (A=1..Q=12, K=centro) antes de revelar el 4.º Rey."
+  },
+  "scorpion": {
+    "name": "Escorpión",
+    "description": "Yukon mezclado con Spider. Construye por palo; cualquier pila boca arriba se mueve; solo Reyes en vacíos."
+  },
+  "black_hole": {
+    "name": "Agujero Negro",
+    "description": "Puzle radial abierto. 17 abanicos de 3 cartas rodean el As de Picas; atrae las 51 cartas a ±1 rango."
+  },
+  "tri_peaks": {
+    "name": "TriPeaks",
+    "description": "Eliminación rápida de picos. Apila cartas a ±1 rango sobre la base; se permite enlazar Rey y As."
+  },
+  "scoundrel": {
+    "name": "Scoundrel",
+    "description": "Solitario de mazmorra con 44 cartas. Picas y Tréboles son monstruos, Diamantes son armas y Corazones son pociones."
+  },
+  "bakers_game": {
+    "name": "Juego del Panadero",
+    "description": "Predecesor histórico de FreeCell. Construcción estricta por el mismo palo; pura estrategia."
+  },
+  "beleaguered_castle": {
+    "name": "Castillo Sitiado",
+    "description": "Clásico victoriano abierto. Los 4 Ases empiezan en fundaciones; 8 columnas de 6 cartas boca arriba; construye en orden descendente sin importar el palo."
+  },
+  "eight_off": {
+    "name": "Ocho Libres",
+    "description": "8 celdas libres (4 ocupadas al inicio). Construye en orden descendente del mismo palo; solo Reyes en columnas vacías."
+  },
+  "calculation": {
+    "name": "Cálculo",
+    "description": "Clásico de pura estrategia. Construye 4 fundaciones sin importar el palo sumando +1, +2, +3 y +4 hasta llegar al Rey."
+  },
+  "double_klondike": {
+    "name": "Klondike Doble",
+    "description": "Klondike de dos barajas con 9 columnas escalonadas y 8 fundaciones. Alterna colores; solo Reyes en espacios vacíos; roba 3 sin límite."
+  },
+  "seahaven_towers": {
+    "name": "Torres de Seahaven",
+    "description": "10 columnas de 5 cartas y 4 celdas libres (2 ocupadas). Construye en el mismo palo; solo Reyes en columnas vacías."
+  },
+  "russian_solitaire": {
+    "name": "Solitario Ruso",
+    "description": "Desafiante hermano de Yukon. Cualquier grupo boca arriba se mueve, pero solo se apila por el mismo palo."
+  },
+  "memory": {
+    "name": "Memoria",
+    "description": "Memoria de 24 cartas (del 9 al As, 12 pares) en cuadrícula de 8×3. Destapa parejas del mismo rango."
+  },
+  "klondike_vegas": {
+    "name": "Klondike (Vegas)",
+    "description": "Klondike estilo casino de Las Vegas. Compra el mazo por $52, gana $5 por carta en fundación; 1 sola pasada de 1 en 1."
+  },
+  "poker_squares": {
+    "name": "Cuadrados de Póker",
+    "description": "Puzle clásico de 5×5. Coloca 25 cartas para formar 10 manos de póker (5 filas y 5 columnas); supera 100 puntos para ganar."
+  },
+  "spiderette": {
+    "name": "Spiderette",
+    "description": "Spider compacto de 1 baraja en 7 columnas tipo Klondike. Forma escaleras descendentes del mismo palo de Rey a As."
+  },
+  "clock_patience": {
+    "name": "Reloj",
+    "description": "Clásico radial de 12 horas. Coloca cada carta bajo su hora correspondiente (A=1..Q=12, K=centro) antes de revelar el 4.º Rey."
+  },
+  "flower_garden": {
+    "name": "Jardín de Flores",
+    "description": "Clásico victoriano. 6 parterres de 6 cartas más un ramo abierto de 16 cartas todas jugables en cualquier momento."
+  },
+  "la_belle_lucie": {
+    "name": "La Bella Lucía",
+    "description": "18 abanicos de cartas. Construye en orden descendente del mismo palo; solo se mueve la carta superior; espacios no se rellenan."
+  },
+  "crescent": {
+    "name": "Media Luna",
+    "description": "16 pilas abiertas de 6 cartas rodean 4 fundaciones ascendentes y 4 descendentes. Construye ±1 en palo (K↔A); hasta 3 rotaciones."
+  },
+  "gaps": {
+    "name": "Huecos (Montana)",
+    "description": "Puzle clásico de 4×13. Desliza cartas a los huecos para formar filas del 2 al Rey por palo; 2 repartos parciales."
+  },
+  "monte_carlo": {
+    "name": "Monte Carlo",
+    "description": "Emparejamiento en cuadrícula de 5×5. Elimina pares adyacentes (incluso en diagonal) de igual rango; pulsa el mazo para compactar."
+  },
+  "penguin": {
+    "name": "Pingüino",
+    "description": "Clásico abierto de David Parlett. 7 celdas libres, rango base dinámico y escaleras cíclicas del mismo palo."
+  },
+  "bisley": {
+    "name": "Bisley",
+    "description": "Clásico inglés de doble fundación. 4 Ases suben y 4 Reyes bajan por palo hasta encontrarse en 13 columnas abiertas."
+  },
+  "cruel": {
+    "name": "Cruel",
+    "description": "Puzle abierto con 4 Ases colocados, 12 pilas de 4, construcción por palo y repartos ilimitados sin barajar de 4 en 4."
+  },
+  "easthaven": {
+    "name": "Easthaven",
+    "description": "Mecánica de Klondike con repartos de Spider. Pulsa el mazo para repartir una carta a las 7 columnas."
+  },
+  "osmosis": {
+    "name": "Ósmosis",
+    "description": "La fundación superior acepta cualquier carta de su palo; cada fila inferior solo admite rangos ya presentes en la superior. Roba 3."
+  },
+  "giza": {
+    "name": "Guiza",
+    "description": "Variante abierta de Pirámide. Las 24 cartas de reserva son visibles en 8 columnas de 3; empareja cartas que sumen 13."
+  },
+  "wasp": {
+    "name": "Avispa",
+    "description": "Variante relajada de Escorpión. Construye por palo; cualquier pila boca arriba se mueve; cualquier carta en espacios vacíos."
+  },
+  "alaska": {
+    "name": "Alaska",
+    "description": "Variante de Yukon. Construye hacia arriba o abajo en el mismo palo; cualquier grupo boca arriba se mueve; solo Reyes en vacíos."
+  },
+  "bowling_solitaire": {
+    "name": "Solitario de Bolos",
+    "description": "Clásico de 10 rondas de Sid Sackson. Elige de 1 a 3 bolos adyacentes cuya suma módulo 10 coincida con tu carta Bola. ¡Supera 100 puntos!"
+  },
+  "miss_milligan": {
+    "name": "Señorita Milligan",
+    "description": "Clásico de 2 barajas con bolsillo de 'tejido'. 8 columnas abiertas; al vaciar el mazo se desbloquea el bolsillo temporal."
+  },
+  "black_hole_infinite": {
+    "name": "Agujero Negro Infinito",
+    "description": "Agujero Negro generativo por semilla con órbitas, espirales y cascadas únicas de 51 cartas boca arriba. Limpia todo a ±1 rango."
+  },
+  "card_mahjong_infinite": {
+    "name": "Mahjong de Cartas Infinito",
+    "description": "Mahjong de cartas generativo en 3D por semilla. Empareja cartas libres de igual rango desde las capas superiores."
+  },
+  "tri_peaks_infinite": {
+    "name": "TriPeaks Infinito",
+    "description": "TriPeaks generativo por semilla con montañas, valles y ondas únicas. Juega cartas descubiertas a ±1 rango (K↔A)."
+  },
+  "aces_and_kings": {
+    "name": "Ases y Reyes",
+    "description": "Juego táctico de dos barajas. Construye 4 fundaciones de A a K y 4 de K a A sin importar el palo, con dos reservas de 13 cartas."
+  },
+  "free_table": {
+    "name": "Mesa Libre",
+    "description": "Tapete libre para puristas. Crea hasta 5 barajas y comodines, mueve pilas, voltea, baraja y organiza cartas a tu gusto."
+  },
+  "solitaire_forge": {
+    "name": "Forja de Solitarios",
+    "description": "Generador procedural que crea tablero y reglas únicos en cada semilla, garantizando partidas 100 % resolubles."
+  },
+  "double_easthaven": {
+    "name": "Easthaven Doble",
+    "description": "Easthaven de dos barajas (Gitano). 8 columnas de 3 cartas; alterna colores; cualquier carta en vacíos; mazo reparte a cada columna."
+  },
+  "elevens": {
+    "name": "Onces",
+    "description": "Puzle de 3×3. Empareja cartas que sumen 11 (A+10..5+6) o limpia juntos J, Q y K cuando estén presentes."
+  },
+  "forty_and_eight": {
+    "name": "Cuarenta y Ocho",
+    "description": "Hermano de Cuarenta Ladrones con 8 columnas de 5 cartas y 1 reciclaje. Construye por palo moviendo una carta; cualquiera en vacíos."
+  },
+  "intelligence": {
+    "name": "Inteligencia",
+    "description": "18 abanicos de 3 cartas con dos barajas. Construye arriba o abajo por palo; los abanicos vacíos se rellenan con 3 cartas; 2 reciclajes."
+  },
+  "mrs_mop": {
+    "name": "Señora Mop",
+    "description": "Spider abierto de 2 barajas de Charles Jewell. Las 104 cartas se reparten boca arriba en 13 columnas de 8, sin mazo."
+  },
+  "simple_simon": {
+    "name": "Simón Simple",
+    "description": "Spider abierto de 1 baraja sin mazo. Las 52 cartas boca arriba en 10 columnas."
+  },
+  "thieves_of_egypt": {
+    "name": "Ladrones de Egipto",
+    "description": "Híbrido de 2 barajas en pirámide de 10 columnas. Alterna colores; solo Reyes en vacíos; roba 1 con 1 reciclaje."
+  },
+  "will_o_the_wisp": {
+    "name": "Fuego Fatuo",
+    "description": "Spider compacto de 1 baraja en 7 columnas de 3 cartas; reparte filas de 7 desde el mazo de 31 cartas."
+  },
+  "fourteens": {
+    "name": "Catorces",
+    "description": "Puzle abierto de 12 columnas boca arriba. Elimina parejas superiores que sumen 14 (K+A, Q+2, J+3, 10+4, 9+5, 8+6, 7+7)."
+  },
+  "napoleons_tomb": {
+    "name": "Tumba de Napoleón",
+    "description": "Clásico radial de 1 baraja. Baja la Tumba central de 6 a As (en bucle) y sube las 4 esquinas de 7 a Rey usando 4 celdas auxiliares."
+  },
+  "thirteens": {
+    "name": "Treces",
+    "description": "Adición simple de 5×2. Empareja cartas que sumen 13 o pulsa los Reyes solos para retirarlos."
+  },
+  "windmill": {
+    "name": "Molino de Viento",
+    "description": "Clásico de 2 barajas. Sube el eje central hasta 52 cartas (K→A) y baja las 4 esquinas de Rey a As desde 8 aspas."
+  },
+  "sir_tommy": {
+    "name": "Sir Tommy",
+    "description": "El solitario documentado más antiguo (1870). Construye 4 fundaciones de As a Rey sin palo clasificando en 4 descartes libres."
+  },
+  "sultan": {
+    "name": "Sultán",
+    "description": "El Rey de Corazones preside el centro; rodéalo de 8 Reinas subiendo los demás Reyes y el As de Corazones por palo (2 reciclajes)."
+  },
+  "terrace": {
+    "name": "Terraza",
+    "description": "4 fundaciones cíclicas desde rango base, reserva Terraza de 11 cartas y 6 columnas alternando colores (sin reciclajes)."
+  },
+  "algerian": {
+    "name": "Argelino",
+    "description": "Paciencia clásica de 2 barajas (1905). 4 fundaciones suben y 4 bajan por palo; 8 pilas de tablero ±1 por palo y 6 reservas."
+  },
+  "alhambra": {
+    "name": "Alhambra",
+    "description": "Dos barajas: 4 Ases suben y 4 Reyes bajan por palo desde 8 reservas de 4 cartas y el descarte (±1 cíclico; 2 reciclajes)."
+  },
+  "cribbage_squares": {
+    "name": "Cuadrados de Cribbage",
+    "description": "Puzle clásico de 4×4. Coloca 16 cartas, voltea la 17.ª de inicio y logra 61+ puntos entre las 8 manos (4 filas y 4 columnas)."
+  },
+  "streets_and_alleys": {
+    "name": "Calles y Callejones",
+    "description": "Castillo Sitiado con los Ases mezclados en el tablero. Desentierra los Ases para subir las fundaciones por palo."
+  },
+  "josephine": {
+    "name": "Josefina",
+    "description": "Igual que Cuarenta Ladrones, pero permite mover secuencias ordenadas del mismo palo en bloque."
+  },
+  "king_albert": {
+    "name": "Rey Alberto",
+    "description": "Klondike abierto de 1 baraja en 9 columnas más una reserva belga de 7 cartas; movimientos individuales; cualquier carta en vacíos."
+  },
+  "perpetual_motion": {
+    "name": "Movimiento Perpetuo",
+    "description": "Reparte 4 cartas y apila rangos iguales hacia la izquierda. Cuatro iguales se eliminan automáticamente; reciclajes ilimitados."
+  },
+  "relaxed_pyramid": {
+    "name": "Pirámide Relajada",
+    "description": "Variante amable de Pirámide. Ganas al despejar las 28 cartas de la pirámide, con reciclajes ilimitados."
+  },
+  "saratoga_canfield": {
+    "name": "Canfield de Saratoga",
+    "description": "Reglas originales del casino de Saratoga (1890). Compra por $52, gana $5 por carta en fundación; 1 pasada robando 3."
+  },
+  "shamrocks": {
+    "name": "Tréboles",
+    "description": "18 abanicos abiertos (máx. 3 cartas). Construye arriba o abajo sin importar el palo; espacios vacíos no se llenan."
+  },
+  "tuts_tomb": {
+    "name": "Tumba de Tutankamón",
+    "description": "El Rey de Picas corona la Pirámide; roba 3 cartas con reciclajes ilimitados y limpia parejas que sumen 13."
+  },
+  "fifty_two_card_pickup": {
+    "name": "Recoge 52",
+    "description": "La clásica broma infantil digitalizada: las 52 cartas caen esparcidas por la mesa y debes recogerlas una a una."
+  },
+  "agnes_sorel": {
+    "name": "Agnès Sorel",
+    "description": "Triángulo abierto de 7 columnas con rango base aleatorio. Construye por el mismo color (A→K); espacios no se llenan; sin reciclaje."
+  },
+  "ali_baba": {
+    "name": "Alí Babá",
+    "description": "Cuarenta Ladrones de 1 baraja en 10 columnas de 4. Mueve secuencias del mismo palo; cualquiera en vacíos; roba 1, sin reciclaje."
+  },
+  "all_in_a_row": {
+    "name": "Todo en Fila",
+    "description": "Golf abierto sin mazo (13 columnas de 4 boca arriba). Empieza con cualquier carta expuesta y limpia el tablero a ±1 (K↔A)."
+  },
+  "buffalo_bill": {
+    "name": "Buffalo Bill",
+    "description": "Paciencia abierta de 2 barajas de David Parlett: 26 abanicos de 4 y 8 celdas de reserva. 4 fundaciones suben y 4 bajan por palo."
+  },
+  "canister": {
+    "name": "Canister",
+    "description": "Paciencia abierta de 1 baraja en 8 columnas sin mazo. Construye hacia abajo sin importar el palo moviendo secuencias ordenadas."
+  },
+  "demons_and_thieves": {
+    "name": "Demonios y Ladrones",
+    "description": "Híbrido de 2 barajas de Canfield y Cuarenta Ladrones: 8 fundaciones cíclicas, reserva de 13 cartas, 4 columnas alternas y 5 por palo."
+  },
+  "eight_by_eight": {
+    "name": "Ocho por Ocho",
+    "description": "Tablero abierto de 8×8 con dos barajas (baja sin importar palo) y mazo decreciente: roba 3, luego 2 y luego 1."
+  },
+  "four_leaf_clovers": {
+    "name": "Tréboles de Cuatro Hojas",
+    "description": "13 pilas abiertas de 4 cartas y 1 fundación continua de As a Rey cuatro veces. Tablero ±1 cíclico sin importar el palo."
+  },
+  "new_york": {
+    "name": "Nueva York",
+    "description": "Estrategia de 2 barajas con 3 descartes elegibles. Fundaciones cíclicas por palo; 8 columnas alternando colores; sin reciclajes."
+  },
+  "nines": {
+    "name": "Nueves",
+    "description": "Solitario de suma 9 en 3×3. Limpia pares que sumen 9, nueves solos y cuartetos 10-J-Q-K; los huecos se rellenan del mazo."
+  },
+  "rainbow": {
+    "name": "Arcoíris",
+    "description": "Primo amable de Canfield. Construye el tablero hacia abajo sin importar el palo; roba 1 carta sin reciclajes."
+  },
+  "somerset": {
+    "name": "Somerset",
+    "description": "Klondike abierto de 1 baraja en 10 columnas sin mazo. Alterna colores moviendo una sola carta; cualquier carta en vacíos."
+  },
+  "spiderette_one_suit": {
+    "name": "Spiderette (1 Palo)",
+    "description": "Spiderette relajado de 1 palo: las 52 cartas son Picas en 7 columnas tipo Klondike. Forma 4 escaleras completas de Rey a As."
+  },
+  "squadron": {
+    "name": "Escuadrón",
+    "description": "Cuarenta Ladrones accesible con 3 celdas de reserva y 10 columnas de 4. Construye por palo de a una carta; roba 1 sin reciclaje."
+  },
+  "st_helena": {
+    "name": "Santa Elena",
+    "description": "4 Reyes bajan y 4 Ases suben por palo rodeados de 12 pilas abiertas (±1 sin palo ni enlace). 2 reciclajes sin barajar."
+  },
+  "triple_freecell": {
+    "name": "FreeCell Triple",
+    "description": "Gran FreeCell de tres barajas (156 cartas): 10 celdas libres, 12 fundaciones y 13 columnas abiertas de 12 cartas."
+  },
+  "triple_klondike": {
+    "name": "Klondike Triple",
+    "description": "Klondike de tres barajas (156 cartas) en triángulo de 13 columnas, 12 fundaciones, solo Reyes en vacíos y robo de 1 ilimitado."
+  },
+  "variegated_canfield": {
+    "name": "Canfield Abigarrado",
+    "description": "Canfield de dos barajas con los 8 Ases colocados, reserva de 13 cartas y 5 columnas alternando colores. Roba 3, 2 reciclajes."
+  },
+  "auld_lang_syne": {
+    "name": "Auld Lang Syne",
+    "description": "Curiosidad victoriana: 4 Ases precolocados suben sin importar el palo; sin construcción en tablero; reparte 4 cartas a la vez."
+  },
+  "spiderette_two_suits": {
+    "name": "Spiderette (2 Palos)",
+    "description": "Spiderette equilibrado de dos palos (Picas y Corazones) en 7 columnas. Forma 4 escaleras completas de Rey a As."
+  },
+  "archway": {
+    "name": "Arco",
+    "description": "Paciencia abierta de 2 barajas de David Parlett. 4 Ases suben y 4 Reyes bajan por palo desde 4 columnas y 13 paquetes de reserva."
+  },
+  "backbone": {
+    "name": "Espina Dorsal",
+    "description": "Dos barajas con dos columnas inclinadas bloqueadas por una carta Tapa. Retira la Tapa primero y construye las 8 costillas por palo."
+  }
+}

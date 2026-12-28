@@ -1,0 +1,232 @@
+{
+  "spec": "card-layout/1",
+  "name": "Beleaguered Castle",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -2.39,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 2.39,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.55,
+      "y": -2.39,
+      "z": 20,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.55,
+      "y": -0.8,
+      "z": 21,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.55,
+      "y": 0.8,
+      "z": 22,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.55,
+      "y": 2.39,
+      "z": 23,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.55,
+      "y": -2.39,
+      "z": 30,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.55,
+      "y": -0.8,
+      "z": 31,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.55,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.55,
+      "y": 2.39,
+      "z": 33,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "beleaguered_castle",
+      "family": "Beleaguered Castle",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCZWxlYWd1ZXJlZCBDYXN0bGUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0yLjM5LCJ6IjoxMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6MC44LCJ6IjoxMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOjIuMzksInoiOjEzfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjU1LCJ5IjotMi4zOSwieiI6MjAsImZhbiI6Wy0wLjI0LDAuMF19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNTUsInkiOi0wLjgsInoiOjIxLCJmYW4iOlstMC4yNCwwLjBdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjU1LCJ5IjowLjgsInoiOjIyLCJmYW4iOlstMC4yNCwwLjBdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjU1LCJ5IjoyLjM5LCJ6IjoyMywiZmFuIjpbLTAuMjQsMC4wXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS41NSwieSI6LTIuMzksInoiOjMwLCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNTUsInkiOi0wLjgsInoiOjMxLCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNTUsInkiOjAuOCwieiI6MzIsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS41NSwieSI6Mi4zOSwieiI6MzMsImZhbiI6WzAuMjQsMC4wXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "All 4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "All 4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "All 4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "All 4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,573 @@
+{
+  "spec": "card-layout/1",
+  "name": "Klondike Territory",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -15.39,
+      "y": -0.99,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -14.25,
+      "y": -0.99,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -13.11,
+      "y": -0.99,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -11.97,
+      "y": -0.99,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -10.83,
+      "y": -0.99,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": -9.69,
+      "y": -0.99,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": -8.55,
+      "y": -0.99,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "reserve",
+      "x": -7.41,
+      "y": -0.99,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": -6.27,
+      "y": -0.99,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": -5.13,
+      "y": -0.99,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "reserve",
+      "x": -3.99,
+      "y": -0.99,
+      "z": 20
+    },
+    {
+      "id": "z24",
+      "role": "foundation",
+      "x": 11.97,
+      "y": -0.99,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "reserve",
+      "x": -2.85,
+      "y": -0.99,
+      "z": 21
+    },
+    {
+      "id": "z25",
+      "role": "foundation",
+      "x": 13.11,
+      "y": -0.99,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "reserve",
+      "x": -1.71,
+      "y": -0.99,
+      "z": 22
+    },
+    {
+      "id": "z26",
+      "role": "foundation",
+      "x": 14.25,
+      "y": -0.99,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "reserve",
+      "x": -0.57,
+      "y": -0.99,
+      "z": 23
+    },
+    {
+      "id": "z27",
+      "role": "foundation",
+      "x": 15.39,
+      "y": -0.99,
+      "z": 23
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": 0.57,
+      "y": -0.99,
+      "z": 24
+    },
+    {
+      "id": "z15",
+      "role": "reserve",
+      "x": 1.71,
+      "y": -0.99,
+      "z": 25
+    },
+    {
+      "id": "z16",
+      "role": "reserve",
+      "x": 2.85,
+      "y": -0.99,
+      "z": 26
+    },
+    {
+      "id": "z17",
+      "role": "reserve",
+      "x": 3.99,
+      "y": -0.99,
+      "z": 27
+    },
+    {
+      "id": "z18",
+      "role": "reserve",
+      "x": 5.13,
+      "y": -0.99,
+      "z": 28
+    },
+    {
+      "id": "z19",
+      "role": "reserve",
+      "x": 6.27,
+      "y": -0.99,
+      "z": 29
+    },
+    {
+      "id": "z20",
+      "role": "reserve",
+      "x": 7.41,
+      "y": -0.99,
+      "z": 30
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.99,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "reserve",
+      "x": 8.55,
+      "y": -0.99,
+      "z": 31
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.99,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "reserve",
+      "x": 9.69,
+      "y": -0.99,
+      "z": 32
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.99,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "reserve",
+      "x": 10.83,
+      "y": -0.99,
+      "z": 33
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.99,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.99,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z33",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.99,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.99,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "klondike_territory",
+      "family": "Klondike",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJLbG9uZGlrZSBUZXJyaXRvcnkiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMTUuMzksInkiOi0wLjk5LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMTQuMjUsInkiOi0wLjk5LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMTMuMTEsInkiOi0wLjk5LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMTEuOTcsInkiOi0wLjk5LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMTAuODMsInkiOi0wLjk5LCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotOS42OSwieSI6LTAuOTksInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi04LjU1LCJ5IjotMC45OSwieiI6MTZ9LHsiaWQiOiJ6NyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTcuNDEsInkiOi0wLjk5LCJ6IjoxN30seyJpZCI6Ino4Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotNi4yNywieSI6LTAuOTksInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi01LjEzLCJ5IjotMC45OSwieiI6MTl9LHsiaWQiOiJ6MTAiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjk5LCJ5IjotMC45OSwieiI6MjB9LHsiaWQiOiJ6MjQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjExLjk3LCJ5IjotMC45OSwieiI6MjB9LHsiaWQiOiJ6MTEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0yLjg1LCJ5IjotMC45OSwieiI6MjF9LHsiaWQiOiJ6MjUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEzLjExLCJ5IjotMC45OSwieiI6MjF9LHsiaWQiOiJ6MTIiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0xLjcxLCJ5IjotMC45OSwieiI6MjJ9LHsiaWQiOiJ6MjYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjE0LjI1LCJ5IjotMC45OSwieiI6MjJ9LHsiaWQiOiJ6MTMiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0wLjU3LCJ5IjotMC45OSwieiI6MjN9LHsiaWQiOiJ6MjciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjE1LjM5LCJ5IjotMC45OSwieiI6MjN9LHsiaWQiOiJ6MTQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjAuNTcsInkiOi0wLjk5LCJ6IjoyNH0seyJpZCI6InoxNSIsInJvbGUiOiJyZXNlcnZlIiwieCI6MS43MSwieSI6LTAuOTksInoiOjI1fSx7ImlkIjoiejE2Iiwicm9sZSI6InJlc2VydmUiLCJ4IjoyLjg1LCJ5IjotMC45OSwieiI6MjZ9LHsiaWQiOiJ6MTciLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjMuOTksInkiOi0wLjk5LCJ6IjoyN30seyJpZCI6InoxOCIsInJvbGUiOiJyZXNlcnZlIiwieCI6NS4xMywieSI6LTAuOTksInoiOjI4fSx7ImlkIjoiejE5Iiwicm9sZSI6InJlc2VydmUiLCJ4Ijo2LjI3LCJ5IjotMC45OSwieiI6Mjl9LHsiaWQiOiJ6MjAiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjcuNDEsInkiOi0wLjk5LCJ6IjozMH0seyJpZCI6InoyOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjAuOTksInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjguNTUsInkiOi0wLjk5LCJ6IjozMX0seyJpZCI6InoyOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuOTksInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjIiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjkuNjksInkiOi0wLjk5LCJ6IjozMn0seyJpZCI6InozMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuOTksInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjMiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjEwLjgzLCJ5IjotMC45OSwieiI6MzN9LHsiaWQiOiJ6MzEiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC45OSwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC45OSwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC45OSwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40MiwieSI6MC45OSwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "C8",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "C9",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "C10",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "C11",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "C12",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "C13",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "C14",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "C15",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "C16",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "C17",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "C18",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "C19",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "C20",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "C21",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (1-7 Triangle)",
+          "desc": "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "C22",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (1-7 Triangle)",
+          "desc": "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "C23",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (1-7 Triangle)",
+          "desc": "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "C24",
+          "role": "reserve",
+          "name": "Open Reserve (1-24)",
+          "desc": "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (1-7 Triangle)",
+          "desc": "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (1-7 Triangle)",
+          "desc": "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (1-7 Triangle)",
+          "desc": "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty."
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (1-7 Triangle)",
+          "desc": "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty."
+        }
+      ]
+    }
+  }
+}

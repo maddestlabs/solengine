@@ -1,0 +1,114 @@
+# ==============================================================================
+# SolEngine Procedural Ambience: London Express (.eats)
+# Victorian/Edwardian railway carriage soundscape with speed-coupled mechanical
+# running-gear cadence, rail-joint steel clacks, carriage floor rumble,
+# exterior rushing wind, idling steam-vent sighs, and London station rain.
+# ==============================================================================
+
+sol.define_ambience({
+    id: "london_express",
+    name: "London Express",
+    master_gain: 1.0,
+    acoustics: {
+        preset: "warm_room",
+        open_air: 0.12,
+        reflection_gain: 0.16,
+        room_size_ms: 22.0,
+        wall_damping_hz: 3800.0,
+        air_cutoff_hz: 15200.0,
+        low_mid_cut_db: -1.5
+    },
+    layers: [
+        {
+            name: "Carriage Rumble",
+            type: "noise_bed",
+            color: "brown",
+            filter: "lowpass",
+            cutoff: 145.0,
+            q: 0.85,
+            gain: 0.34,
+            lfo_rate: 0.18,
+            lfo_depth: 22.0,
+            amp_mod: 0.12
+        },
+        {
+            name: "Locomotive Chug",
+            type: "gear_train",
+            rate: 5.4,
+            freq_min: 190.0,
+            filter: "lowpass",
+            cutoff: 380.0,
+            q: 1.65,
+            gain: 0.30,
+            lfo_rate: 0.22,
+            lfo_depth: 24.0,
+            amp_mod: 0.16,
+            azimuth: -28.0,
+            elevation: -6.0,
+            distance: 4.5,
+            stereo_spread: 0.35,
+            reverb_send: 0.22
+        },
+        {
+            name: "Rail Joint Clack",
+            type: "gear_mesh",
+            rate: 7.8,
+            freq_min: 920.0,
+            freq_max: 2450.0,
+            decay: 0.0065,
+            q: 2.2,
+            gain: 0.15,
+            lfo_rate: 0.42,
+            amp_mod: 0.50,
+            stereo_spread: 0.45,
+            azimuth: 18.0,
+            azimuth_spread: 28.0,
+            elevation: -12.0,
+            elevation_spread: 6.0,
+            distance: 3.8,
+            distance_spread: 0.6,
+            reverb_send: 0.18
+        },
+        {
+            name: "Window Wind Rush",
+            type: "noise_bed",
+            color: "pink",
+            filter: "bandpass",
+            cutoff: 680.0,
+            q: 0.95,
+            gain: 0.16,
+            lfo_rate: 0.14,
+            lfo_depth: 140.0,
+            amp_mod: 0.18
+        },
+        {
+            name: "Steam Vent Sigh",
+            type: "stochastic_grains",
+            rate: 0.11,
+            freq_min: 2100.0,
+            freq_max: 4600.0,
+            decay: 0.38,
+            q: 1.1,
+            gain: 0.14,
+            azimuth: -42.0,
+            azimuth_spread: 18.0,
+            elevation: 4.0,
+            elevation_spread: 8.0,
+            distance: 5.0,
+            distance_spread: 1.2,
+            reverb_send: 0.42
+        },
+        {
+            name: "Station Rain & Murmur",
+            type: "noise_bed",
+            color: "pink",
+            filter: "bandpass",
+            cutoff: 1650.0,
+            q: 0.72,
+            gain: 0.09,
+            lfo_rate: 0.08,
+            lfo_depth: 220.0,
+            amp_mod: 0.10
+        }
+    ]
+})

@@ -1,0 +1,154 @@
+{
+  "spec": "card-layout/1",
+  "name": "Betrothal",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -3.36,
+      "y": 0.88
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -2.24,
+      "y": 0.88,
+      "z": 1
+    },
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.62,
+      "y": -0.88,
+      "z": 2
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -1.12,
+      "y": 0.88,
+      "z": 2
+    },
+    {
+      "id": "z53",
+      "role": "stock",
+      "x": -0.62,
+      "y": -0.88,
+      "z": 2
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.88,
+      "z": 3
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.12,
+      "y": 0.88,
+      "z": 4
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.24,
+      "y": 0.88,
+      "z": 5
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 3.36,
+      "y": 0.88,
+      "z": 6
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "betrothal",
+      "family": "Accordion",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCZXRyb3RoYWwiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy4zNiwieSI6MC44OH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yNCwieSI6MC44OCwieiI6MX0seyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjYyLCJ5IjotMC44OCwieiI6Mn0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xMiwieSI6MC44OCwieiI6Mn0seyJpZCI6Ino1MyIsInJvbGUiOiJzdG9jayIsIngiOi0wLjYyLCJ5IjotMC44OCwieiI6Mn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuODgsInoiOjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xMiwieSI6MC44OCwieiI6NH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI0LCJ5IjowLjg4LCJ6Ijo1fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjMuMzYsInkiOjAuODgsInoiOjZ9XX0",
+      "zones": [
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right card onto the left match). Never discard Q♥ or K♥."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right card onto the left match). Never discard Q♥ or K♥."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discarded",
+          "desc": "Removed cards that were sandwiched between two cards of matching suit or rank."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right card onto the left match). Never discard Q♥ or K♥."
+        },
+        {
+          "id": "z53",
+          "index": 53,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to deal the next card onto the right end of the row. The King of Hearts is always the final card."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right card onto the left match). Never discard Q♥ or K♥."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right card onto the left match). Never discard Q♥ or K♥."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right card onto the left match). Never discard Q♥ or K♥."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Card Ribbon",
+          "desc": "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right card onto the left match). Never discard Q♥ or K♥."
+        }
+      ]
+    }
+  }
+}

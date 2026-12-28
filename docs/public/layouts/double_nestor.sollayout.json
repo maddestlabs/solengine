@@ -1,0 +1,285 @@
+{
+  "spec": "card-layout/1",
+  "name": "Double Nestor",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": 1.14,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.8,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "double_nestor",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJEb3VibGUgTmVzdG9yIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuMjgsInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0xLjE0LCJ5IjotMC44LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjowLjAsInkiOi0wLjgsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjEuMTQsInkiOi0wLjgsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjgsInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjEzLCJ5IjowLjgsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuOCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC44LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOCwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjgsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuOCwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44LCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjowLjgsInoiOjM5LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserve (4 Cards)",
+          "desc": "4 open reserve cards available to pair at any time; save them to unblock trapped columns."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Reserve (4 Cards)",
+          "desc": "4 open reserve cards available to pair at any time; save them to unblock trapped columns."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Reserve (4 Cards)",
+          "desc": "4 open reserve cards available to pair at any time; save them to unblock trapped columns."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Reserve (4 Cards)",
+          "desc": "4 open reserve cards available to pair at any time; save them to unblock trapped columns."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Cleared Pairs",
+          "desc": "Discarded pairs of matching rank."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau Columns (1-10)",
+          "desc": "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty."
+        }
+      ]
+    }
+  }
+}

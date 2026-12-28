@@ -1,0 +1,200 @@
+{
+  "spec": "card-layout/1",
+  "name": "Labyrinth",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 24
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 27
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "labyrinth",
+      "family": "Labyrinth",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJMYWJ5cmludGgiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjgsInoiOjIwfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjgsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjIyfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgsInoiOjIzfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOCwieiI6MjR9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjoyNX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44LCJ6IjoyNn0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44LCJ6IjoyN31dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (4)",
+          "desc": "4 pre-placed Aces; build up by suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "8 Columns",
+          "desc": "Top and bottom cards of each column are playable; empty columns auto-refill from Stock."
+        }
+      ]
+    }
+  }
+}

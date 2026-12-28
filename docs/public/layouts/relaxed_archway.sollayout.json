@@ -1,0 +1,475 @@
+{
+  "spec": "card-layout/1",
+  "name": "Relaxed Archway",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z12",
+      "role": "reserve",
+      "x": -4.35,
+      "y": 0.54,
+      "rot": -90.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -4.2,
+      "y": -0.5,
+      "rot": -75.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -3.77,
+      "y": -1.48,
+      "rot": -60.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -3.08,
+      "y": -2.32,
+      "rot": -45.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -2.17,
+      "y": -2.96,
+      "rot": -30.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.13,
+      "y": -3.37,
+      "rot": -15.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -3.5,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.13,
+      "y": -3.37,
+      "rot": 15.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 2.18,
+      "y": -2.96,
+      "rot": 30.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 3.08,
+      "y": -2.32,
+      "rot": 45.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 3.77,
+      "y": -1.48,
+      "rot": 60.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 4.2,
+      "y": -0.5,
+      "rot": 75.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 4.35,
+      "y": 0.55,
+      "rot": 90.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.77,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.59,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.59,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.77,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -4.29,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -3.15,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 3.15,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 4.29,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -4.29,
+      "y": 1.96,
+      "z": 3
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.15,
+      "y": 1.96,
+      "z": 3
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 3.15,
+      "y": 1.96,
+      "z": 3
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 4.29,
+      "y": 1.96,
+      "z": 3
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "relaxed_archway",
+      "family": "Archway",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSZWxheGVkIEFyY2h3YXkiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InoxMiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTQuMzUsInkiOjAuNTQsInJvdCI6LTkwLjAsInoiOjEsImZhbiI6WzAuMTUsMC4xMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjIsInkiOi0wLjUsInJvdCI6LTc1LjAsInoiOjEsImZhbiI6WzAuMTUsMC4xMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjc3LCJ5IjotMS40OCwicm90IjotNjAuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuMDgsInkiOi0yLjMyLCJyb3QiOi00NS4wLCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4xNywieSI6LTIuOTYsInJvdCI6LTMwLjAsInoiOjEsImZhbiI6WzAuMTUsMC4xMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjEzLCJ5IjotMy4zNywicm90IjotMTUuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMy41LCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjEzLCJ5IjotMy4zNywicm90IjoxNS4wLCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjE4LCJ5IjotMi45Niwicm90IjozMC4wLCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjA4LCJ5IjotMi4zMiwicm90Ijo0NS4wLCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjc3LCJ5IjotMS40OCwicm90Ijo2MC4wLCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjIsInkiOi0wLjUsInJvdCI6NzUuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC4zNSwieSI6MC41NSwicm90Ijo5MC4wLCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjc3LCJ5IjotMC41MSwieiI6MiwiZmFuIjpbMC4zNSwwLjJdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU5LCJ5IjotMC41MSwieiI6MiwiZmFuIjpbMC4zNSwwLjJdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU5LCJ5IjotMC41MSwieiI6MiwiZmFuIjpbMC4zNSwwLjJdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjc3LCJ5IjotMC41MSwieiI6MiwiZmFuIjpbMC4zNSwwLjJdfSx7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi00LjI5LCJ5IjozLjUsInoiOjN9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuMTUsInkiOjMuNSwieiI6M30seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjE1LCJ5IjozLjUsInoiOjN9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC4yOSwieSI6My41LCJ6IjozfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi00LjI5LCJ5IjoxLjk2LCJ6IjozfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjE1LCJ5IjoxLjk2LCJ6IjozfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuMTUsInkiOjEuOTYsInoiOjN9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC4yOSwieSI6MS45NiwieiI6M31dfQ",
+      "zones": [
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "A12",
+          "role": "reserve",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T9",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T12",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T13",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T14",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T15",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T16",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T17",
+          "role": "tableau",
+          "name": "13 Arch Packets (A-K)",
+          "desc": "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "All 48 cards face-up; top cards may play to foundations, an empty column, or back to their matching rank Arch packet."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "All 48 cards face-up; top cards may play to foundations, an empty column, or back to their matching rank Arch packet."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "All 48 cards face-up; top cards may play to foundations, an empty column, or back to their matching rank Arch packet."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "All 48 cards face-up; top cards may play to foundations, an empty column, or back to their matching rank Arch packet."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,410 @@
+{
+  "klondike_draw_1": {
+    "name": "Klondike (Pesca 1)",
+    "description": "Il solitario classico. Scala decrescente a colori alternati; pesca una carta."
+  },
+  "klondike_draw_3": {
+    "name": "Klondike (Pesca 3)",
+    "description": "Standard da torneo. Carte girate a gruppi di tre con giri illimitati."
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Gioco aperto di pura abilità con 4 celle libere; quasi ogni mano è risolvibile."
+  },
+  "spider_1_suit": {
+    "name": "Spider (1 Seme)",
+    "description": "Spider rilassante con sole Picche; crea scale complete dal Re all'Asso."
+  },
+  "spider_2_suits": {
+    "name": "Spider (2 Semi)",
+    "description": "Sfida equilibrata con Picche e Cuori su due mazzi."
+  },
+  "spider_4_suits": {
+    "name": "Spider (4 Semi)",
+    "description": "Lo Spider completo con tutti e quattro i semi su due mazzi."
+  },
+  "golf": {
+    "name": "Golf",
+    "description": "Svuota le 7 colonne giocando carte di valore ±1 sulla base."
+  },
+  "tripeaks": {
+    "name": "TriPeaks",
+    "description": "Svuota tre vette concatenando carte ±1 (il Re collega all'Asso)."
+  },
+  "pyramid": {
+    "name": "Piramide",
+    "description": "Abbina carte libere la cui somma è 13; i Re si eliminano da soli."
+  },
+  "yukon": {
+    "name": "Yukon",
+    "description": "Sposta qualsiasi gruppo scoperto; costruisci a colori alternati."
+  },
+  "canfield": {
+    "name": "Canfield",
+    "description": "Classico da casinò con riserva di 13 carte e basi circolari."
+  },
+  "forty_thieves": {
+    "name": "Quaranta Ladroni",
+    "description": "Solitario strategico a due mazzi; costruisci per seme una carta alla volta."
+  },
+  "bakers_dozen": {
+    "name": "Dozzina del Fornaio",
+    "description": "13 colonne scoperte con i Re in fondo; scendi senza vincolo di seme."
+  },
+  "aces_up": {
+    "name": "Assi in Alto",
+    "description": "Scarta le carte più basse dello stesso seme finché restano i quattro Assi."
+  },
+  "accordion": {
+    "name": "Fisarmonica",
+    "description": "Comprimi l'intero mazzo in una sola pila impilando a 1 o 3 posizioni."
+  },
+  "clock": {
+    "name": "Orologio",
+    "description": "Sistema ogni carta alla propria ora prima di scoprire i quattro Re."
+  },
+  "scorpion": {
+    "name": "Scorpione",
+    "description": "Simile a Spider con gruppi mobili; forma scale complete dello stesso seme."
+  },
+  "black_hole": {
+    "name": "Buco Nero",
+    "description": "Svuota 17 ventagli sull'Asso di Picche giocando carte ±1."
+  },
+  "scoundrel": {
+    "name": "Scoundrel",
+    "description": "Solitario dungeon da 44 carte. Picche/Fiori sono mostri, Quadri armi, Cuori pozioni. Sopravvivi al mazzo!"
+  },
+  "bakers_game": {
+    "name": "Gioco del Fornaio",
+    "description": "Predecessore storico di FreeCell. Costruzione rigorosa per lo stesso seme; pura strategia."
+  },
+  "beleaguered_castle": {
+    "name": "Castello Assediato",
+    "description": "Classico vittoriano aperto. I 4 Assi partono nelle fondazioni; 8 colonne di 6 carte scoperte; scendi indipendentemente dal seme."
+  },
+  "eight_off": {
+    "name": "Otto Libere",
+    "description": "8 celle libere (4 pre-riempite). Costruisci in ordine decrescente dello stesso seme; solo i Re riempiono colonne vuote."
+  },
+  "calculation": {
+    "name": "Calcolo",
+    "description": "Classico di pura logica. Costruisci 4 fondazioni senza seme a passi di +1, +2, +3 e +4 fino ai Re usando 4 scarti."
+  },
+  "double_klondike": {
+    "name": "Klondike Doppio",
+    "description": "Klondike a due mazzi con 9 colonne scalate e 8 fondazioni. Colori alterni; solo Re sugli spazi vuoti; pesca 3 illimitata."
+  },
+  "seahaven_towers": {
+    "name": "Torri di Seahaven",
+    "description": "10 colonne da 5 carte e 4 celle libere (2 occupate). Costruisci per seme; solo i Re riempiono gli spazi vuoti."
+  },
+  "russian_solitaire": {
+    "name": "Solitario Russo",
+    "description": "Variante impegnativa di Yukon. Qualsiasi pila scoperta si sposta, ma si costruisce rigorosamente per lo stesso seme."
+  },
+  "memory": {
+    "name": "Memory",
+    "description": "Memory da 24 carte (dal 9 all'Asso, 12 coppie) in griglia 8×3. Scopri coppie di pari valore."
+  },
+  "klondike_vegas": {
+    "name": "Klondike (Vegas)",
+    "description": "Klondike stile casinò di Las Vegas. Acquista il mazzo per $52, guadagna $5 per carta in fondazione; 1 solo passaggio (pesca 1)."
+  },
+  "poker_squares": {
+    "name": "Quadrati di Poker",
+    "description": "Rompicapo 5×5 classico. Disponi 25 carte per formare 10 mani di poker (5 righe + 5 colonne); supera 100 punti."
+  },
+  "spiderette": {
+    "name": "Spiderette",
+    "description": "Spider compatto a 1 mazzo su 7 colonne stile Klondike. Forma scale decrescenti dello stesso seme da Re ad Asso."
+  },
+  "clock_patience": {
+    "name": "Orologio",
+    "description": "Classico radiale a 12 ore. Infila ogni carta sotto la sua ora (A=1..Q=12, K=centro) prima di scoprire il 4° Re."
+  },
+  "flower_garden": {
+    "name": "Giardino di Fiori",
+    "description": "Classico vittoriano. 6 aiuole da 6 carte più un Bouquet scoperto di 16 carte tutte giocabili in qualsiasi momento."
+  },
+  "la_belle_lucie": {
+    "name": "La Belle Lucie",
+    "description": "18 ventagli di carte. Costruisci in ordine decrescente dello stesso seme; muovi solo la cima; gli spazi restano vuoti."
+  },
+  "crescent": {
+    "name": "Mezzaluna",
+    "description": "16 pile scoperte da 6 carte attorno a 4 fondazioni crescenti e 4 decrescenti. Costruisci ±1 per seme (K↔A); fino a 3 rotazioni."
+  },
+  "gaps": {
+    "name": "Spazi (Montana)",
+    "description": "Rompicapo 4×13 classico. Sposta le carte negli spazi per creare file dal 2 al Re per seme; 2 ridistribuzioni parziali."
+  },
+  "monte_carlo": {
+    "name": "Monte Carlo",
+    "description": "Griglia 5×5 di coppie. Rimuovi coppie adiacenti (anche in diagonale) di pari valore; clicca il mazzo per compattare."
+  },
+  "penguin": {
+    "name": "Pinguino",
+    "description": "Classico aperto di David Parlett. 7 celle libere, valore base dinamico e scale cicliche dello stesso seme."
+  },
+  "bisley": {
+    "name": "Bisley",
+    "description": "Classico inglese a doppia fondazione. 4 Assi salgono e 4 Re scendono per seme fino a incontrarsi su 13 colonne aperte."
+  },
+  "cruel": {
+    "name": "Crudele",
+    "description": "Rompicapo aperto con 4 Assi già in sede, 12 pile da 4, costruzione per seme e ridistribuzioni illimitate senza mescolare a gruppi di 4."
+  },
+  "easthaven": {
+    "name": "Easthaven",
+    "description": "Meccanica di Klondike con distribuzioni tipo Spider. Tocca il mazzo per distribuire 1 carta su tutte e 7 le colonne."
+  },
+  "osmosis": {
+    "name": "Osmosi",
+    "description": "La fondazione superiore accetta ogni carta del suo seme; ogni riga inferiore ammette solo valori già presenti sopra. Pesca 3."
+  },
+  "giza": {
+    "name": "Giza",
+    "description": "Variante aperta di Piramide. Tutte le 24 carte di riserva sono visibili in 8 colonne da 3; abbina carte che sommano 13."
+  },
+  "wasp": {
+    "name": "Vespa",
+    "description": "Variante rilassata di Scorpione. Costruisci per seme; qualsiasi pila scoperta si muove; qualsiasi carta sugli spazi vuoti."
+  },
+  "alaska": {
+    "name": "Alaska",
+    "description": "Variante di Yukon. Costruisci salendo o scendendo dello stesso seme; qualsiasi pila scoperta si muove; solo Re sui vuoti."
+  },
+  "bowling_solitaire": {
+    "name": "Solitario Bowling",
+    "description": "Classico in 10 frame di Sid Sackson. Scegli 1-3 birilli adiacenti la cui somma mod 10 eguagli la carta Palla. Supera 100 punti!"
+  },
+  "miss_milligan": {
+    "name": "Miss Milligan",
+    "description": "Classico a 2 mazzi con tasca temporanea. 8 colonne scoperte; finito il mazzo, si sblocca la tasca di parcheggio."
+  },
+  "black_hole_infinite": {
+    "name": "Buco Nero Infinito",
+    "description": "Buco Nero generativo su seme con orbite, spirali e cascate uniche di 51 carte scoperte. Svuota tutto a ±1 valore."
+  },
+  "card_mahjong_infinite": {
+    "name": "Mahjong Carte Infinito",
+    "description": "Mahjong di carte 3D generativo su seme. Abbina coppie libere di pari valore dagli strati superiori verso il basso."
+  },
+  "tri_peaks_infinite": {
+    "name": "TriPeaks Infinito",
+    "description": "TriPeaks generativo su seme con picchi, valli e onde unici. Gioca carte scoperte a ±1 valore (K↔A)."
+  },
+  "aces_and_kings": {
+    "name": "Assi e Re",
+    "description": "Tattico a due mazzi. Costruisci 4 fondazioni (A→K) e 4 (K→A) senza seme, con due riserve da 13 carte."
+  },
+  "free_table": {
+    "name": "Tavolo Libero",
+    "description": "Sandbox libero per puristi. Crea fino a 5 mazzi e jolly, sposta pile, gira, mescola e disponi le carte liberamente."
+  },
+  "solitaire_forge": {
+    "name": "Fucina di Solitari",
+    "description": "Generatore procedurale che sintetizza tavolo e regole uniche a ogni seme, garantendo partite risolvibili al 100%."
+  },
+  "double_easthaven": {
+    "name": "Easthaven Doppio",
+    "description": "Easthaven a due mazzi (Zingaro). 8 colonne da 3 carte; colori alterni; qualsiasi carta sui vuoti; il mazzo distribuisce ovunque."
+  },
+  "elevens": {
+    "name": "Undici",
+    "description": "Rompicapo 3×3. Abbina coppie che sommano 11 (A+10..5+6) o rimuovi insieme il trio reale J-Q-K."
+  },
+  "forty_and_eight": {
+    "name": "Quaranta e Otto",
+    "description": "Fratello dei Quaranta Ladroni con 8 colonne da 5 carte e 1 ridistribuzione. Costruisci per seme una carta alla volta; qualsiasi carta sui vuoti."
+  },
+  "intelligence": {
+    "name": "Intelligenza",
+    "description": "18 ventagli da 3 carte con due mazzi. Costruisci su o giù per seme; i ventagli vuoti si riempiono con 3 carte; 2 ridistribuzioni."
+  },
+  "mrs_mop": {
+    "name": "Signora Mop",
+    "description": "Spider aperto a 2 mazzi di Charles Jewell. Tutte le 104 carte scoperte in 13 colonne da 8, senza mazzo."
+  },
+  "simple_simon": {
+    "name": "Semplice Simone",
+    "description": "Spider aperto a 1 mazzo senza tallone. Tutte le 52 carte distribuite scoperte su 10 colonne."
+  },
+  "thieves_of_egypt": {
+    "name": "Ladri d'Egitto",
+    "description": "Ibrido a 2 mazzi a piramide su 10 colonne. Colori alterni; solo Re sui vuoti; pesca 1 con 1 ridistribuzione."
+  },
+  "will_o_the_wisp": {
+    "name": "Fuoco Fatuo",
+    "description": "Spider compatto a 1 mazzo su 7 colonne da 3 carte; distribuisci file di 7 dal mazzo di 31 carte."
+  },
+  "fourteens": {
+    "name": "Quattordici",
+    "description": "Rompicapo aperto su 12 colonne. Rimuovi coppie in cima che sommano 14 (K+A, Q+2, J+3, 10+4, 9+5, 8+6, 7+7)."
+  },
+  "napoleons_tomb": {
+    "name": "Tomba di Napoleone",
+    "description": "Classico radiale a 1 mazzo. Scendi nella Tomba centrale da 6 ad Asso (in ciclo) e sali i 4 angoli da 7 a Re con 4 celle."
+  },
+  "thirteens": {
+    "name": "Tredici",
+    "description": "Addizione semplice 5×2. Abbina carte che sommano 13 o clicca i Re da soli per rimuoverli."
+  },
+  "windmill": {
+    "name": "Mulino a Vento",
+    "description": "Classico a 2 mazzi. Sali il perno centrale fino a 52 carte (K→A) e scendi i 4 angoli da Re ad Asso dalle 8 pale."
+  },
+  "sir_tommy": {
+    "name": "Sir Tommy",
+    "description": "Il più antico solitario documentato (1870). Costruisci 4 fondazioni da Asso a Re senza seme smistando su 4 scarti liberi."
+  },
+  "sultan": {
+    "name": "Sultano",
+    "description": "Il Re di Cuori siede al centro; circondalo di 8 Regine salendo gli altri Re e l'Asso di Cuori per seme (2 ridistribuzioni)."
+  },
+  "terrace": {
+    "name": "Terrazza",
+    "description": "4 fondazioni cicliche da valore base, riserva Terrazza di 11 carte e 6 colonne a colori alterni (nessuna ridistribuzione)."
+  },
+  "algerian": {
+    "name": "Algerino",
+    "description": "Solitario classico a 2 mazzi (1905). 4 fondazioni salgono e 4 scendono per seme; 8 colonne ±1 per seme e 6 riserve."
+  },
+  "alhambra": {
+    "name": "Alhambra",
+    "description": "Due mazzi: 4 Assi salgono e 4 Re scendono per seme da 8 riserve da 4 carte e dagli scarti (±1 ciclico; 2 ridistribuzioni)."
+  },
+  "cribbage_squares": {
+    "name": "Quadrati di Cribbage",
+    "description": "Rompicapo 4×4 classico. Disponi 16 carte, gira la 17ª carta Starter e totalizza 61+ punti sulle 8 mani."
+  },
+  "streets_and_alleys": {
+    "name": "Strade e Vicoli",
+    "description": "Castello Assediato con gli Assi mescolati sul tavolo. Libera gli Assi per costruire le fondazioni per seme."
+  },
+  "josephine": {
+    "name": "Giuseppina",
+    "description": "Identico a Quaranta Ladroni, ma permette di spostare insieme sequenze ordinate dello stesso seme."
+  },
+  "king_albert": {
+    "name": "Re Alberto",
+    "description": "Klondike aperto a 1 mazzo su 9 colonne più una riserva belga di 7 carte; mosse singole; qualsiasi carta sui vuoti."
+  },
+  "perpetual_motion": {
+    "name": "Moto Perpetuo",
+    "description": "Distribuisci 4 carte e impila i valori uguali a sinistra. Quattro carte uguali si eliminano da sole; ridistribuzioni illimitate."
+  },
+  "relaxed_pyramid": {
+    "name": "Piramide Rilassata",
+    "description": "Variante indulgente di Piramide. Vinci appena liberi tutte le 28 carte della piramide, con ridistribuzioni illimitate."
+  },
+  "saratoga_canfield": {
+    "name": "Canfield di Saratoga",
+    "description": "Regole originali del casinò di Saratoga (1890). Acquista per $52, vinci $5 per carta in fondazione; 1 passaggio (pesca 3)."
+  },
+  "shamrocks": {
+    "name": "Trifogli",
+    "description": "18 ventagli aperti (max 3 carte). Costruisci salendo o scendendo senza seme; gli spazi restano vuoti."
+  },
+  "tuts_tomb": {
+    "name": "Tomba di Tutankhamon",
+    "description": "Il Re di Picche corona la Piramide; pesca 3 carte con ridistribuzioni illimitate ed elimina coppie che sommano 13."
+  },
+  "fifty_two_card_pickup": {
+    "name": "Raccogli 52",
+    "description": "Il celebre scherzo d'infanzia digitalizzato: le 52 carte cadono sparse sul tavolo e vanno raccolte una ad una."
+  },
+  "agnes_sorel": {
+    "name": "Agnès Sorel",
+    "description": "Triangolo aperto di 7 colonne con valore base casuale. Costruisci dello stesso colore (A→K); spazi vuoti fissi; senza ridistribuzioni."
+  },
+  "ali_baba": {
+    "name": "Alì Babà",
+    "description": "Quaranta Ladroni a 1 mazzo su 10 colonne da 4. Muovi sequenze dello stesso seme; qualsiasi carta sui vuoti; pesca 1 senza ridistribuzioni."
+  },
+  "all_in_a_row": {
+    "name": "Tutte in Fila",
+    "description": "Golf aperto senza mazzo (13 colonne da 4 scoperte). Inizia con qualsiasi carta libera e svuota il tavolo a ±1 (K↔A)."
+  },
+  "buffalo_bill": {
+    "name": "Buffalo Bill",
+    "description": "Solitario aperto a 2 mazzi di David Parlett: 26 ventagli da 4 e 8 celle di riserva. 4 fondazioni salgono e 4 scendono per seme."
+  },
+  "canister": {
+    "name": "Canister",
+    "description": "Solitario aperto a 1 mazzo su 8 colonne senza tallone. Scendi senza seme spostando sequenze ordinate insieme."
+  },
+  "demons_and_thieves": {
+    "name": "Demoni e Ladri",
+    "description": "Ibrido a 2 mazzi di Canfield e Quaranta Ladroni: 8 fondazioni cicliche, riserva di 13 carte, 4 colonne alterne e 5 per seme."
+  },
+  "eight_by_eight": {
+    "name": "Otto per Otto",
+    "description": "Tavolo aperto 8×8 a due mazzi (decrescente senza seme) e pesche decrescenti: 3 carte, poi 2, poi 1."
+  },
+  "four_leaf_clovers": {
+    "name": "Quadrifogli",
+    "description": "13 pile scoperte da 4 carte e 1 fondazione continua da Asso a Re quattro volte. Tavolo ±1 ciclico senza seme."
+  },
+  "new_york": {
+    "name": "New York",
+    "description": "Strategia a 2 mazzi con 3 scarti a scelta. Fondazioni cicliche per seme; 8 colonne a colori alterni; senza ridistribuzioni."
+  },
+  "nines": {
+    "name": "Nove",
+    "description": "Solitario di somma 9 su 3×3. Rimuovi coppie che sommano 9, nove singoli e quartetti 10-J-Q-K; gli spazi si riempiono dal mazzo."
+  },
+  "rainbow": {
+    "name": "Arcobaleno",
+    "description": "Cugino indulgente di Canfield. Costruisci sul tavolo scendendo senza seme; pesca 1 senza ridistribuzioni."
+  },
+  "somerset": {
+    "name": "Somerset",
+    "description": "Klondike aperto a 1 mazzo su 10 colonne senza tallone. Colori alterni muovendo una carta alla volta; qualsiasi carta sui vuoti."
+  },
+  "spiderette_one_suit": {
+    "name": "Spiderette (1 Seme)",
+    "description": "Spiderette rilassato a 1 seme: tutte le 52 carte sono Picche su 7 colonne. Forma 4 scale complete da Re ad Asso."
+  },
+  "squadron": {
+    "name": "Squadrone",
+    "description": "Quaranta Ladroni accessibile con 3 celle di riserva e 10 colonne da 4. Costruisci per seme una carta alla volta; pesca 1."
+  },
+  "st_helena": {
+    "name": "Sant'Elena",
+    "description": "4 Re scendono e 4 Assi salgono per seme circondati da 12 pile aperte (±1 senza seme né ciclo). 2 ridistribuzioni senza mescolare."
+  },
+  "triple_freecell": {
+    "name": "FreeCell Triplo",
+    "description": "Grande FreeCell a tre mazzi (156 carte): 10 celle libere, 12 fondazioni e 13 colonne aperte da 12 carte."
+  },
+  "triple_klondike": {
+    "name": "Klondike Triplo",
+    "description": "Klondike a tre mazzi (156 carte) in triangolo da 13 colonne, 12 fondazioni, solo Re sui vuoti e pesca 1 illimitata."
+  },
+  "variegated_canfield": {
+    "name": "Canfield Variegato",
+    "description": "Canfield a due mazzi con gli 8 Assi già in sede, riserva di 13 carte e 5 colonne a colori alterni. Pesca 3, 2 ridistribuzioni."
+  },
+  "auld_lang_syne": {
+    "name": "Auld Lang Syne",
+    "description": "Curiosità vittoriana: 4 Assi pre-posizionati salgono senza seme; nessuna costruzione sul tavolo; distribuisce 4 carte alla volta."
+  },
+  "spiderette_two_suits": {
+    "name": "Spiderette (2 Semi)",
+    "description": "Spiderette equilibrato a due semi (Picche e Cuori) su 7 colonne. Forma 4 scale complete da Re ad Asso."
+  },
+  "archway": {
+    "name": "Arcata",
+    "description": "Solitario aperto a 2 mazzi di David Parlett. 4 Assi salgono e 4 Re scendono per seme da 4 colonne e 13 riserve."
+  },
+  "backbone": {
+    "name": "Spina Dorsale",
+    "description": "Due mazzi con due colonne inclinate bloccate da una carta Tappo. Libera prima il Tappo e costruisci le 8 costole per seme."
+  },
+  "tri_peaks": {
+    "name": "TriPeaks",
+    "description": "Eliminazione rapida dei picchi. Impila carte a ±1 valore sulla base; collegamento Re-Asso consentito."
+  }
+}

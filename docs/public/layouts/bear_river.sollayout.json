@@ -1,0 +1,422 @@
+{
+  "spec": "card-layout/1",
+  "name": "Bear River",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.89,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.89,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.89,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.89,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -9.69,
+      "y": 0.89,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -8.55,
+      "y": 0.89,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -7.41,
+      "y": 0.89,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.89,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.89,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.89,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.89,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.89,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.89,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.89,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.89,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.89,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.89,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.89,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.89,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 7.41,
+      "y": 0.89,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 8.55,
+      "y": 0.89,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 9.69,
+      "y": 0.89,
+      "z": 47,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "bear_river",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCZWFyIFJpdmVyIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni4yNywieSI6LTAuODksInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjcuNDEsInkiOi0wLjg5LCJ6IjoyMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo4LjU1LCJ5IjotMC44OSwieiI6MjJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OS42OSwieSI6LTAuODksInoiOjIzfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi05LjY5LCJ5IjowLjg5LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi04LjU1LCJ5IjowLjg5LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi03LjQxLCJ5IjowLjg5LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi02LjI3LCJ5IjowLjg5LCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS4xMywieSI6MC44OSwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuODksInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjg5LCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44OSwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuODksInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuODksInoiOjM5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuODksInoiOjQwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuODksInoiOjQxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuODksInoiOjQyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuMTMsInkiOjAuODksInoiOjQzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuMjcsInkiOjAuODksInoiOjQ0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjcuNDEsInkiOjAuODksInoiOjQ1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOjguNTUsInkiOjAuODksInoiOjQ2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjkuNjksInkiOjAuODksInoiOjQ3LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Starter card sets base rank; build up in suit wrapping K->A (top cards may return)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Starter card sets base rank; build up in suit wrapping K->A (top cards may return)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Starter card sets base rank; build up in suit wrapping K->A (top cards may return)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Starter card sets base rank; build up in suit wrapping K->A (top cards may return)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T14",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T15",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T16",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T17",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T18",
+          "role": "tableau",
+          "name": "15 Standard Fans & 3 Holes",
+          "desc": "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card."
+        }
+      ]
+    }
+  }
+}

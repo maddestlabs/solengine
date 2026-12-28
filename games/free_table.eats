@@ -1,0 +1,41 @@
+# =============================================================================
+# SolEngine Game: Free Table (Tabletop Sandbox) (.eats)
+# Pure manual tabletop mode — no enforced rules, no win/loss conditions.
+# Spawn multiple decks, drag cards anywhere on the felt, hold or right-drag
+# to move whole stacks, marquee-select groups, double-tap to flip, fan,
+# shuffle, rotate, and gather freely.
+# =============================================================================
+
+doc_goal(
+    "Pure freeform tabletop sandbox — no rules, no victory or defeat. Play any solitaire, invent custom games, practice dealing, or arrange multiple decks however you like.",
+    "No defeat condition. Use the Table Tray (top-right) to add decks, add Jokers, gather, shuffle, or reset the table."
+)
+doc_zone(
+    0,
+    "Starter Deck",
+    "Drag quickly to draw the top card. Hold 250ms or right-drag to move the entire stack. Drag on empty felt to marquee-select multiple cards or stacks. Double-click a loose card to flip it. Non-conflicting hotkeys: V = Flip, K = Shuffle, U = Fan/Stack, B = Gather, Q/E = Rotate."
+)
+
+sol.define_game({
+    id: "free_table",
+    name: "Free Table",
+    family: "Sandbox",
+    category: "SANDBOX",
+    mechanic: "sandbox",
+    visibility: "open",
+    layout: "sandbox",
+    description: "Pure tabletop sandbox for card purists. Spawn up to 5 decks & Jokers, place cards anywhere on the felt, hold or right-drag to lift whole stacks, marquee-select groups, double-tap to flip, cascade-fan, shuffle, rotate, and gather freely.",
+    decks: 1,
+    suit_count: 4,
+    tableaus: 1,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [52],
+    tableau_all_face_up: false,
+    stock_deal_mode: "none",
+    supports_solver: false,
+    allow_undo: true,
+    demo_seed: 2026,
+    alternate_names: ["Sandbox", "Tabletop Sandbox", "Open Table", "Dealer's Table"],
+    tags: ["sandbox", "tabletop", "freeform", "manual", "multi_deck", "purist"]
+})

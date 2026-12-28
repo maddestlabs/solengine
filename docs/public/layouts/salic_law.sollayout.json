@@ -1,0 +1,275 @@
+{
+  "spec": "card-layout/1",
+  "name": "Salic Law",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -4.56,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -3.42,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.28,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.14,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.8,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.8,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.8,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 22
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 23
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 24
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 27
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "salic_law",
+      "family": "Salic Law",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTYWxpYyBMYXciLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNC41NiwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuNDIsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjI4LCJ5IjotMC44LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS4xNCwieSI6LTAuOCwieiI6MTN9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMC44LCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjE0LCJ5IjotMC44LCJ6IjoxNX0seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjI4LCJ5IjotMC44LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjQyLCJ5IjotMC44LCJ6IjoxN30seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo0LjU2LCJ5IjotMC44LCJ6IjoxOH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC44LCJ6IjoyMH0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MjF9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjIyfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44LCJ6IjoyM30seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44LCJ6IjoyNH0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjoyNX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44LCJ6IjoyNn0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44LCJ6IjoyN31dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up A to Jack regardless of suit."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T1",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T2",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T3",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T4",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T5",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T6",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T7",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T8",
+          "role": "tableau",
+          "name": "King Columns (8)",
+          "desc": "No tableau building; an uncovered base King holds any single card."
+        }
+      ]
+    }
+  }
+}

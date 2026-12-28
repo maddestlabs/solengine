@@ -1,0 +1,352 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eight Off",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -6.27,
+      "y": -0.82,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -5.13,
+      "y": -0.82,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -3.99,
+      "y": -0.82,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -2.85,
+      "y": -0.82,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -1.71,
+      "y": -0.82,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": -0.57,
+      "y": -0.82,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": 0.57,
+      "y": -0.82,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "reserve",
+      "x": 1.71,
+      "y": -0.82,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.82,
+      "z": 20
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.82,
+      "z": 21
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.82,
+      "z": 22
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.82,
+      "z": 23
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.82,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.82,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.82,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.82,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.82,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.82,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.82,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.82,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eight_off",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFaWdodCBPZmYiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InJlc2VydmUiLCJ4IjotNi4yNywieSI6LTAuODIsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi01LjEzLCJ5IjotMC44MiwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTMuOTksInkiOi0wLjgyLCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMi44NSwieSI6LTAuODIsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0xLjcxLCJ5IjotMC44MiwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTAuNTcsInkiOi0wLjgyLCJ6IjoxNX0seyJpZCI6Ino2Iiwicm9sZSI6InJlc2VydmUiLCJ4IjowLjU3LCJ5IjotMC44MiwieiI6MTZ9LHsiaWQiOiJ6NyIsInJvbGUiOiJyZXNlcnZlIiwieCI6MS43MSwieSI6LTAuODIsInoiOjE3fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgyLCJ6IjoyMH0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMC44MiwieiI6MjF9LHsiaWQiOiJ6MTAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0wLjgyLCJ6IjoyMn0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni4yNywieSI6LTAuODIsInoiOjIzfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC44MiwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuODIsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgyLCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44MiwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44MiwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44MiwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44MiwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44MiwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "C8",
+          "role": "reserve",
+          "name": "FreeCells (1-8)",
+          "desc": "8 temporary single-card cells; 4 start occupied."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Columns (1-8)",
+          "desc": "Build down in the SAME SUIT; only Kings fill empty columns."
+        }
+      ]
+    }
+  }
+}

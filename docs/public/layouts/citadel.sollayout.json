@@ -1,0 +1,232 @@
+{
+  "spec": "card-layout/1",
+  "name": "Citadel",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -2.39,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 2.39,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.55,
+      "y": -2.39,
+      "z": 20,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.55,
+      "y": -0.8,
+      "z": 21,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.55,
+      "y": 0.8,
+      "z": 22,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.55,
+      "y": 2.39,
+      "z": 23,
+      "fan": [
+        -0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.55,
+      "y": -2.39,
+      "z": 30,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.55,
+      "y": -0.8,
+      "z": 31,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.55,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.55,
+      "y": 2.39,
+      "z": 33,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "citadel",
+      "family": "Beleaguered Castle",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDaXRhZGVsIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMi4zOSwieiI6MTB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMC44LCJ6IjoxMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOjAuOCwieiI6MTJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjoyLjM5LCJ6IjoxM30seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS41NSwieSI6LTIuMzksInoiOjIwLCJmYW4iOlstMC4yNCwwLjBdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjU1LCJ5IjotMC44LCJ6IjoyMSwiZmFuIjpbLTAuMjQsMC4wXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS41NSwieSI6MC44LCJ6IjoyMiwiZmFuIjpbLTAuMjQsMC4wXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS41NSwieSI6Mi4zOSwieiI6MjMsImZhbiI6Wy0wLjI0LDAuMF19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNTUsInkiOi0yLjM5LCJ6IjozMCwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjU1LCJ5IjotMC44LCJ6IjozMSwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjU1LCJ5IjowLjgsInoiOjMyLCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNTUsInkiOjIuMzksInoiOjMzLCJmYW4iOlswLjI0LDAuMF19XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Aces and any immediately eligible cards dealt during setup start here."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Aces and any immediately eligible cards dealt during setup start here."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Aces and any immediately eligible cards dealt during setup start here."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Aces and any immediately eligible cards dealt during setup start here."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (1-8)",
+          "desc": "Build down regardless of suit; single-card moves; any card fills empty spaces."
+        }
+      ]
+    }
+  }
+}

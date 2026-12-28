@@ -1,0 +1,260 @@
+{
+  "spec": "card-layout/1",
+  "name": "Sweet Sixteen",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "tableau",
+      "x": -3.99,
+      "y": -0.77,
+      "z": 20
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -0.77,
+      "z": 21
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.77,
+      "z": 22
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.77,
+      "z": 23
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.77,
+      "z": 24
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.77,
+      "z": 25
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -0.77,
+      "z": 26
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 3.99,
+      "y": -0.77,
+      "z": 27
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.77,
+      "z": 28
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.77,
+      "z": 29
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.77,
+      "z": 30
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.77,
+      "z": 31
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.77,
+      "z": 32
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.77,
+      "z": 33
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.77,
+      "z": 34
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.77,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "sweet_sixteen",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTd2VldCBTaXh0ZWVuIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOi0wLjc3LCJ6IjoyMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6LTAuNzcsInoiOjIxfSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjotMC43NywieiI6MjJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOi0wLjc3LCJ6IjoyM30seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjotMC43NywieiI6MjR9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6LTAuNzcsInoiOjI1fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOi0wLjc3LCJ6IjoyNn0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjotMC43NywieiI6Mjd9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuNzcsInoiOjI4fSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjc3LCJ6IjoyOX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuNzcsInoiOjMwfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC43NywieiI6MzF9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuNzcsInoiOjMyfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjc3LCJ6IjozM30seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC43NywieiI6MzR9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuNzcsInoiOjM1fV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "T1",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T2",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T3",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T4",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T5",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T6",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T7",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T8",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T9",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T10",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T11",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T12",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T13",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T14",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T15",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T16",
+          "role": "tableau",
+          "name": "16 Tableau Piles",
+          "desc": "Build down in alternating colors (single top cards); emptied piles auto-refill from Stock."
+        }
+      ]
+    }
+  }
+}

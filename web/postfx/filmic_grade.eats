@@ -1,0 +1,45 @@
+# SolEngine Post-FX — Realistic Filmic Color Grade
+# Achieves grounded, real-world tonal response via soft highlight roll-off,
+# subtle shadow lift, and split-tone warmth/coolness.
+
+sol.define_postfx({
+    id: "filmic_grade",
+    name: "Filmic Color Grade",
+    author: "Maddest Labs",
+    description: "Real-world tonal curve with highlight roll-off and film stock split-toning",
+    option_label: "Stock",
+    gpu_cost: "Low",
+    options: [
+        { id: "kodak_2383",    name: "Kodak 2383",    u: [ 0.06, 1.05, 0.96, 1.12] },
+        { id: "golden_hour",   name: "Golden Hour",   u: [ 0.14, 1.08, 0.90, 1.06] },
+        { id: "cool_daylight", name: "Cool Daylight", u: [-0.08, 1.02, 1.04, 1.08] }
+    ],
+    wgsl: """
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let base = sample_scene(in.uv);
+    // u0: warm/cool balance, u1: shadow lift/gain, u2: blue-channel bias, u3: contrast
+    // Soft filmic highlight roll-off (Reinhard-inspired knee)
+    var k = (base.rgb / (vec3<f32>(1.0) + base.rgb * 0.22)) * 1.18;
+
+    // Gentle S-curve contrast around mid-grey (0.45)
+    k = clamp((k - vec3<f32>(0.45)) * ufx.u3 + vec3<f32>(0.45), vec3<f32>(0.0), vec3<f32>(1.0));
+
+    // Split-tone: subtle warm highlights, cool/neutral shadows
+    let lum = dot(k, vec3<f32>(0.299, 0.587, 0.114));
+    let hi = smoothstep(0.45, 0.95, lum);
+    let lo = 1.0 - smoothstep(0.05, 0.45, lum);
+
+    k.r = clamp(k.r * ufx.u1 + hi * ufx.u0 * 0.08 - lo * ufx.u0 * 0.04, 0.0, 1.0);
+    k.g = clamp(k.g + hi * ufx.u0 * 0.03, 0.0, 1.0);
+    k.b = clamp(k.b * ufx.u2 - hi * ufx.u0 * 0.06 + lo * 0.03, 0.0, 1.0);
+
+    // Subtle optical vignette for grounded tabletop depth
+    let d = length((in.uv - vec2<f32>(0.5, 0.5)) * vec2<f32>(1.25, 1.25));
+    let vig = 1.0 - smoothstep(0.55, 1.20, d) * 0.18;
+    let outRgb = k * vig;
+
+    return vec4<f32>(mix(base.rgb, outRgb, clamp(ufx.intensity, 0.0, 1.0)), base.a);
+}
+"""
+})

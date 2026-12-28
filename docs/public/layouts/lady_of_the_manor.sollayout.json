@@ -1,0 +1,455 @@
+{
+  "spec": "card-layout/1",
+  "name": "Lady of the Manor",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z13",
+      "role": "reserve",
+      "x": -4.23,
+      "y": -0.5,
+      "rot": -75.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -3.8,
+      "y": -1.48,
+      "rot": -60.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -3.11,
+      "y": -2.32,
+      "rot": -45.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -2.2,
+      "y": -2.96,
+      "rot": -30.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.16,
+      "y": -3.37,
+      "rot": -15.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -0.03,
+      "y": -3.5,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.1,
+      "y": -3.37,
+      "rot": 15.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 2.15,
+      "y": -2.96,
+      "rot": 30.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 3.05,
+      "y": -2.32,
+      "rot": 45.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 3.74,
+      "y": -1.48,
+      "rot": 60.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 4.17,
+      "y": -0.5,
+      "rot": 75.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 4.32,
+      "y": 0.55,
+      "rot": 90.0,
+      "z": 1,
+      "fan": [
+        0.15,
+        0.11
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.8,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.62,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.56,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.74,
+      "y": -0.51,
+      "z": 2,
+      "fan": [
+        0.35,
+        0.2
+      ]
+    },
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -4.32,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -3.18,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 3.12,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 4.26,
+      "y": 3.5,
+      "z": 3
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -4.32,
+      "y": 1.96,
+      "z": 3
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.18,
+      "y": 1.96,
+      "z": 3
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 3.12,
+      "y": 1.96,
+      "z": 3
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 4.26,
+      "y": 1.96,
+      "z": 3
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "lady_of_the_manor",
+      "family": "Lady of the Manor",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJMYWR5IG9mIHRoZSBNYW5vciIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejEzIiwicm9sZSI6InJlc2VydmUiLCJ4IjotNC4yMywieSI6LTAuNSwicm90IjotNzUuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOCwieSI6LTEuNDgsInJvdCI6LTYwLjAsInoiOjEsImZhbiI6WzAuMTUsMC4xMV19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjExLCJ5IjotMi4zMiwicm90IjotNDUuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMiwieSI6LTIuOTYsInJvdCI6LTMwLjAsInoiOjEsImZhbiI6WzAuMTUsMC4xMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE2LCJ5IjotMy4zNywicm90IjotMTUuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuMDMsInkiOi0zLjUsInoiOjEsImZhbiI6WzAuMTUsMC4xMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMSwieSI6LTMuMzcsInJvdCI6MTUuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4xNSwieSI6LTIuOTYsInJvdCI6MzAuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My4wNSwieSI6LTIuMzIsInJvdCI6NDUuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My43NCwieSI6LTEuNDgsInJvdCI6NjAuMCwieiI6MSwiZmFuIjpbMC4xNSwwLjExXX0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC4xNywieSI6LTAuNSwicm90Ijo3NS4wLCJ6IjoxLCJmYW4iOlswLjE1LDAuMTFdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjMyLCJ5IjowLjU1LCJyb3QiOjkwLjAsInoiOjEsImZhbiI6WzAuMTUsMC4xMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuOCwieSI6LTAuNTEsInoiOjIsImZhbiI6WzAuMzUsMC4yXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC42MiwieSI6LTAuNTEsInoiOjIsImZhbiI6WzAuMzUsMC4yXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NiwieSI6LTAuNTEsInoiOjIsImZhbiI6WzAuMzUsMC4yXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43NCwieSI6LTAuNTEsInoiOjIsImZhbiI6WzAuMzUsMC4yXX0seyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNC4zMiwieSI6My41LCJ6IjozfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjE4LCJ5IjozLjUsInoiOjN9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My4xMiwieSI6My41LCJ6IjozfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuMjYsInkiOjMuNSwieiI6M30seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNC4zMiwieSI6MS45NiwieiI6M30seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMy4xOCwieSI6MS45NiwieiI6M30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjEyLCJ5IjoxLjk2LCJ6IjozfSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuMjYsInkiOjEuOTYsInoiOjN9XX0",
+      "zones": [
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "A13",
+          "role": "reserve",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Rank Arch Packets (2-K)",
+          "desc": "48 cards sorted by rank in an overhead arch; top card of each packet is playable."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "Top card face-up; uncovered cards flip up automatically."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "Top card face-up; uncovered cards flip up automatically."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "Top card face-up; uncovered cards flip up automatically."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4 Tableau Columns (12 Each)",
+          "desc": "Top card face-up; uncovered cards flip up automatically."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit."
+        }
+      ]
+    }
+  }
+}

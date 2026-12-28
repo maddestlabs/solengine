@@ -1,0 +1,690 @@
+# SolEngine Standalone Seeded Eatscript Card Back — Classic Grid
+# Seed-randomized classic geometric & textile playing card backs combining
+# 6 crisp grid/plaid/gingham/tattersall/basketweave/tile archetypes,
+# diagonal (45 deg) vs straight (orthogonal) orientation, 10 curated playing-card
+# color palettes, 3 grid densities, and full-bleed vs classic bordered framing.
+# Transpiles directly to GPU WGSL via card_back_shader for instant seed switching.
+
+sol.define_card_back({
+    id: "classic_grid",
+    name: "Classic Grid",
+    author: "Maddest Labs",
+    description: "Seed-randomized classic plaid, gingham, tattersall, basketweave, and diamond-grid card backs varying by pattern, diagonal or straight orientation, density, border, and color",
+    seeded: true
+})
+
+# GPU WGSL-transpilable shader (uses built-in `seed` uniform)
+def card_back_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    ax = abs(nx)
+    ay = abs(ny)
+    aa = 0.0055
+
+    # Deterministic multi-channel hash from Low-Poly Seed
+    s = seed
+    s1 = floor(abs(sin(s * 12.9898 + 1.3) * 43758.5453))
+    s2 = floor(abs(sin(s * 78.2330 + 2.7) * 24634.6345))
+    s3 = floor(abs(sin(s * 37.7190 + 3.1) * 19381.2719))
+    s4 = floor(abs(sin(s * 93.1370 + 4.9) * 31729.4183))
+    s5 = floor(abs(sin(s * 51.4130 + 5.3) * 15823.7391))
+
+    pal_idx    = mod(s1, 10.0)
+    orient_idx = mod(s2, 2.0)
+    pat_idx    = mod(s3, 6.0)
+    scale_idx  = mod(s4, 3.0)
+    border_idx = mod(s5, 3.0)
+
+    # Default seed (15) showcases Classic Crimson Diagonal Heritage Plaid Full-Bleed
+    if (abs(s - 15.0) < 0.5):
+        pal_idx    = 0.0
+        orient_idx = 0.0
+        pat_idx    = 0.0
+        scale_idx  = 0.0
+        border_idx = 0.0
+
+    # 1. Curated Playing Card Palettes (paper ground + primary ink + secondary accent ink)
+    # 0: Classic Crimson on Crisp Ivory (heritage casino red plaid)
+    bg_r = 0.980
+    bg_g = 0.968
+    bg_b = 0.952
+    ink_r = 0.695
+    ink_g = 0.115
+    ink_b = 0.178
+    sec_r = 0.820
+    sec_g = 0.345
+    sec_b = 0.405
+    brd_r = 0.980
+    brd_g = 0.968
+    brd_b = 0.952
+
+    if (pal_idx >= 0.5 and pal_idx < 1.5):
+        # 1: Royal Cobalt Blue on Crisp Ivory
+        bg_r = 0.972
+        bg_g = 0.975
+        bg_b = 0.984
+        ink_r = 0.105
+        ink_g = 0.255
+        ink_b = 0.545
+        sec_r = 0.310
+        sec_g = 0.475
+        sec_b = 0.725
+        brd_r = 0.972
+        brd_g = 0.975
+        brd_b = 0.984
+    else:
+        if (pal_idx >= 1.5 and pal_idx < 2.5):
+            # 2: Forest Hunter Green on Warm Ivory
+            bg_r = 0.972
+            bg_g = 0.966
+            bg_b = 0.942
+            ink_r = 0.105
+            ink_g = 0.365
+            ink_b = 0.235
+            sec_r = 0.295
+            sec_g = 0.520
+            sec_b = 0.385
+            brd_r = 0.972
+            brd_g = 0.966
+            brd_b = 0.942
+        else:
+            if (pal_idx >= 2.5 and pal_idx < 3.5):
+                # 3: Charcoal Ink on Bright Ivory
+                bg_r = 0.974
+                bg_g = 0.970
+                bg_b = 0.960
+                ink_r = 0.175
+                ink_g = 0.195
+                ink_b = 0.230
+                sec_r = 0.440
+                sec_g = 0.465
+                sec_b = 0.510
+                brd_r = 0.974
+                brd_g = 0.970
+                brd_b = 0.960
+            else:
+                if (pal_idx >= 3.5 and pal_idx < 4.5):
+                    # 4: Burgundy Wine on Antique Cream
+                    bg_r = 0.970
+                    bg_g = 0.950
+                    bg_b = 0.918
+                    ink_r = 0.455
+                    ink_g = 0.095
+                    ink_b = 0.185
+                    sec_r = 0.665
+                    sec_g = 0.280
+                    sec_b = 0.345
+                    brd_r = 0.970
+                    brd_g = 0.950
+                    brd_b = 0.918
+                else:
+                    if (pal_idx >= 4.5 and pal_idx < 5.5):
+                        # 5: Navy & Crimson Two-Tone Tattersall on Ivory
+                        bg_r = 0.976
+                        bg_g = 0.970
+                        bg_b = 0.956
+                        ink_r = 0.095
+                        ink_g = 0.185
+                        ink_b = 0.365
+                        sec_r = 0.725
+                        sec_g = 0.145
+                        sec_b = 0.200
+                        brd_r = 0.976
+                        brd_g = 0.970
+                        brd_b = 0.956
+                    else:
+                        if (pal_idx >= 5.5 and pal_idx < 6.5):
+                            # 6: Vintage Peacock Teal on Cool Ivory
+                            bg_r = 0.966
+                            bg_g = 0.978
+                            bg_b = 0.978
+                            ink_r = 0.080
+                            ink_g = 0.395
+                            ink_b = 0.430
+                            sec_r = 0.265
+                            sec_g = 0.565
+                            sec_b = 0.585
+                            brd_r = 0.966
+                            brd_g = 0.978
+                            brd_b = 0.978
+                        else:
+                            if (pal_idx >= 6.5 and pal_idx < 7.5):
+                                # 7: Terracotta Sienna on Warm Cream
+                                bg_r = 0.974
+                                bg_g = 0.956
+                                bg_b = 0.922
+                                ink_r = 0.645
+                                ink_g = 0.255
+                                ink_b = 0.135
+                                sec_r = 0.785
+                                sec_g = 0.465
+                                sec_b = 0.285
+                                brd_r = 0.974
+                                brd_g = 0.956
+                                brd_b = 0.922
+                            else:
+                                if (pal_idx >= 7.5 and pal_idx < 8.5):
+                                    # 8: Royal Plum & Gold-Ochre on Ivory
+                                    bg_r = 0.976
+                                    bg_g = 0.966
+                                    bg_b = 0.974
+                                    ink_r = 0.365
+                                    ink_g = 0.145
+                                    ink_b = 0.430
+                                    sec_r = 0.640
+                                    sec_g = 0.440
+                                    sec_b = 0.220
+                                    brd_r = 0.976
+                                    brd_g = 0.966
+                                    brd_b = 0.974
+                                else:
+                                    # 9: Inverted Midnight Navy (Crisp Ivory & Gold Grid on Deep Navy)
+                                    bg_r = 0.082
+                                    bg_g = 0.148
+                                    bg_b = 0.275
+                                    ink_r = 0.935
+                                    ink_g = 0.918
+                                    ink_b = 0.875
+                                    sec_r = 0.780
+                                    sec_g = 0.665
+                                    sec_b = 0.425
+                                    brd_r = 0.974
+                                    brd_g = 0.964
+                                    brd_b = 0.942
+
+    # 2. Subtle card-stock linen weave & paper fiber
+    grain = (fbm(px * 0.22, py * 0.22) - 0.5) * 0.022
+    linen = (sin(px * 1.55) * sin(py * 1.55)) * 0.006
+
+    # 3. Orientation transform: 0 = Diagonal (45 deg), 1 = Straight (orthogonal)
+    gx = nx
+    gy = ny
+    if (orient_idx < 0.5):
+        gx = (nx + ny) * 0.70710678
+        gy = (nx - ny) * 0.70710678
+
+    # 4. Grid scale / density (0 = Fine, 1 = Medium, 2 = Bold)
+    freq = 6.2
+    if (scale_idx >= 0.5 and scale_idx < 1.5):
+        freq = 4.6
+    else:
+        if (scale_idx >= 1.5):
+            freq = 3.4
+
+    # Local cell coordinates in [-0.5, 0.5] and checkerboard parity
+    ux = gx * freq
+    uy = gy * freq
+    u_c = fract(ux) - 0.5
+    v_c = fract(uy) - 0.5
+    ax_c = abs(u_c)
+    ay_c = abs(v_c)
+    cx_c = 0.5 - ax_c
+    cy_c = 0.5 - ay_c
+    ix = floor(ux)
+    iy = floor(uy)
+    par = mod(abs(ix + iy), 2.0)
+
+    # Crisp cell-space AA width
+    aa_c = clamp(freq * 0.0068, 0.018, 0.048)
+
+    # 5. Evaluate selected grid pattern archetype -> primary ink & secondary accent weights
+    ink_a = 0.0
+    sec_a = 0.0
+
+    if (pat_idx < 0.5):
+        # Pattern 0: Heritage Plaid / Tartan (twin crisp rails + overprinting soft ribbons + center diamond motif)
+        p0_bx = 1.0 - smoothstep(0.115 - aa_c, 0.115 + aa_c, ax_c)
+        p0_by = 1.0 - smoothstep(0.115 - aa_c, 0.115 + aa_c, ay_c)
+        p0_band = clamp(p0_bx * 0.23 + p0_by * 0.23 + (p0_bx * p0_by) * 0.28, 0.0, 0.78)
+
+        p0_rx1 = 1.0 - smoothstep(0.016, 0.016 + aa_c, abs(ax_c - 0.155))
+        p0_ry1 = 1.0 - smoothstep(0.016, 0.016 + aa_c, abs(ay_c - 0.155))
+        p0_rx2 = 1.0 - smoothstep(0.014, 0.014 + aa_c, abs(ax_c - 0.052))
+        p0_ry2 = 1.0 - smoothstep(0.014, 0.014 + aa_c, abs(ay_c - 0.052))
+        p0_rail = max(max(p0_rx1, p0_ry1) * 0.88, max(p0_rx2, p0_ry2) * 0.72)
+
+        p0_dcen = cx_c + cy_c
+        p0_cfill = (1.0 - smoothstep(0.110 - aa_c, 0.110 + aa_c, p0_dcen)) * 0.24
+        p0_cring = (1.0 - smoothstep(0.014, 0.014 + aa_c, abs(p0_dcen - 0.155))) * 0.34
+
+        ink_a = clamp(max(p0_rail, p0_band), 0.0, 1.0)
+        sec_a = clamp(p0_cfill + p0_cring, 0.0, 0.75) * (1.0 - ink_a * 0.7)
+    else:
+        if (pat_idx < 1.5):
+            # Pattern 1: Classic Gingham / Checkered Weave
+            p1_bx = 1.0 - smoothstep(0.245 - aa_c, 0.245 + aa_c, ax_c)
+            p1_by = 1.0 - smoothstep(0.245 - aa_c, 0.245 + aa_c, ay_c)
+            p1_twill = (0.5 + 0.5 * sin((ux + uy) * 18.8495)) * 0.08
+            p1_single = clamp(p1_bx + p1_by - p1_bx * p1_by * 2.0, 0.0, 1.0)
+            p1_cross = p1_bx * p1_by
+            ink_a = clamp(p1_single * (0.30 + p1_twill) + p1_cross * 0.86, 0.0, 0.94)
+
+            p1_px = 1.0 - smoothstep(0.016, 0.016 + aa_c, ax_c)
+            p1_py = 1.0 - smoothstep(0.016, 0.016 + aa_c, ay_c)
+            sec_a = max(p1_px, p1_py) * 0.52 * (1.0 - p1_cross * 0.5)
+        else:
+            if (pat_idx < 2.5):
+                # Pattern 2: Tattersall / Double-Rail Windowpane Check
+                p2_rx1 = 1.0 - smoothstep(0.017, 0.017 + aa_c, ax_c)
+                p2_ry1 = 1.0 - smoothstep(0.017, 0.017 + aa_c, ay_c)
+                p2_rx2 = 1.0 - smoothstep(0.012, 0.012 + aa_c, abs(ax_c - 0.068))
+                p2_ry2 = 1.0 - smoothstep(0.012, 0.012 + aa_c, abs(ay_c - 0.068))
+                p2_node = 1.0 - smoothstep(0.082 - aa_c, 0.082 + aa_c, ax_c + ay_c)
+                ink_a = clamp(max(max(p2_rx1, p2_ry1) * 0.90, max(max(p2_rx2, p2_ry2) * 0.58, p2_node * 0.85)), 0.0, 1.0)
+
+                p2_mx = 1.0 - smoothstep(0.014, 0.014 + aa_c, cx_c)
+                p2_my = 1.0 - smoothstep(0.014, 0.014 + aa_c, cy_c)
+                sec_a = max(p2_mx, p2_my) * 0.72 * (1.0 - ink_a * 0.65)
+            else:
+                if (pat_idx < 3.5):
+                    # Pattern 3: Casino Bee / Checkerboard Diamond-Tile Grid
+                    p3_dbox = max(ax_c, ay_c)
+                    p3_din = ax_c + ay_c
+                    if (par < 0.5):
+                        p3_tile = 1.0 - smoothstep(0.415 - aa_c, 0.415 + aa_c, p3_dbox)
+                        p3_cut = (1.0 - smoothstep(0.145 - aa_c, 0.145 + aa_c, p3_din)) * 0.28
+                        ink_a = clamp(p3_tile - p3_cut, 0.0, 0.92)
+                        sec_a = p3_cut * 0.85
+                    else:
+                        p3_ring = 1.0 - smoothstep(0.018, 0.018 + aa_c, abs(p3_dbox - 0.415))
+                        p3_dot = 1.0 - smoothstep(0.105 - aa_c, 0.105 + aa_c, p3_dbox)
+                        ink_a = clamp(max(p3_ring * 0.55, p3_dot * 0.78), 0.0, 1.0)
+                        sec_a = (1.0 - smoothstep(0.016, 0.016 + aa_c, abs(p3_dbox - 0.255))) * 0.36
+                else:
+                    if (pat_idx < 4.5):
+                        # Pattern 4: Woven Basketweave Plaid
+                        p4_rail = max(1.0 - smoothstep(0.032, 0.032 + aa_c, ax_c),
+                                      1.0 - smoothstep(0.032, 0.032 + aa_c, ay_c))
+                        p4_incell = 1.0 - smoothstep(0.44 - aa_c, 0.44 + aa_c, max(cx_c, cy_c))
+                        p4_wc = ay_c
+                        p4_we = ax_c
+                        if (par >= 0.5):
+                            p4_wc = ax_c
+                            p4_we = ay_c
+                        p4_bars = 1.0 - smoothstep(0.32, 0.62, abs(sin(p4_wc * 18.8495)))
+                        p4_shade = 0.70 + 0.30 * smoothstep(0.04, 0.32, p4_we)
+                        ink_a = clamp(max(p4_rail * 0.82, p4_bars * (1.0 - p4_rail) * 0.68 * p4_shade), 0.0, 0.92)
+                        sec_a = (1.0 - p4_bars) * (1.0 - p4_rail) * 0.14 * p4_incell
+                    else:
+                        # Pattern 5: Framed Geometric Tile / Nested Lattice
+                        p5_rail = max(1.0 - smoothstep(0.022, 0.022 + aa_c, ax_c),
+                                      1.0 - smoothstep(0.022, 0.022 + aa_c, ay_c))
+                        p5_dbox = max(cx_c, cy_c)
+                        p5_rout = 1.0 - smoothstep(0.018, 0.018 + aa_c, abs(p5_dbox - 0.355))
+                        p5_rin  = 1.0 - smoothstep(0.016, 0.016 + aa_c, abs(p5_dbox - 0.210))
+                        p5_core = 1.0 - smoothstep(0.088 - aa_c, 0.088 + aa_c, p5_dbox)
+                        ink_a = clamp(max(p5_rail * 0.86, max(p5_rout * 0.72, p5_core * 0.84)), 0.0, 1.0)
+                        sec_a = p5_rin * 0.72 * (1.0 - ink_a * 0.6)
+
+    # 6. Composite grid inks onto card stock ground
+    pat_r = mix(bg_r, sec_r, sec_a)
+    pat_g = mix(bg_g, sec_g, sec_a)
+    pat_b = mix(bg_b, sec_b, sec_a)
+    pat_r = mix(pat_r, ink_r, ink_a)
+    pat_g = mix(pat_g, ink_g, ink_a)
+    pat_b = mix(pat_b, ink_b, ink_a)
+
+    # Very subtle radial paper vignette + tactile linen grain
+    rad_card = hypot(nx * 0.82, ny * 0.68)
+    vig = 1.0 - smoothstep(0.45, 1.48, rad_card) * 0.065
+    pat_r = pat_r * vig + grain + linen
+    pat_g = pat_g * vig + grain + linen
+    pat_b = pat_b * vig + grain + linen
+
+    # 7. Border treatment: 0 & 1 = Full-Bleed (reference style), 2 = Classic Margin + Double Hairline Frame
+    out_r = pat_r
+    out_g = pat_g
+    out_b = pat_b
+
+    if (border_idx >= 1.5):
+        qx = ax - 0.825
+        qy = ay - 1.225
+        d_panel = hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - 0.052
+        in_panel = 1.0 - smoothstep(-aa, aa, d_panel)
+
+        b1 = 1.0 - smoothstep(0.005, 0.012, abs(d_panel + 0.004))
+        b2 = 1.0 - smoothstep(0.003, 0.009, abs(d_panel + 0.032))
+        frame_a = clamp(max(b1 * 0.90, b2 * 0.65), 0.0, 1.0)
+
+        m_r = brd_r + grain + linen
+        m_g = brd_g + grain + linen
+        m_b = brd_b + grain + linen
+        out_r = mix(m_r, pat_r, in_panel)
+        out_g = mix(m_g, pat_g, in_panel)
+        out_b = mix(m_b, pat_b, in_panel)
+        out_r = mix(out_r, ink_r, frame_a)
+        out_g = mix(out_g, ink_g, frame_a)
+        out_b = mix(out_b, ink_b, frame_a)
+
+    # 8. Subtle die-cut outer card edge bevel shading
+    qx_o = ax - 0.94
+    qy_o = ay - 1.34
+    d_outer = hypot(max(qx_o, 0.0), max(qy_o, 0.0)) + min(max(qx_o, qy_o), 0.0) - 0.06
+    edge_shade = smoothstep(-0.026, 0.0, d_outer) * 0.10
+    out_r = clamp(out_r - edge_shade, 0.0, 1.0)
+    out_g = clamp(out_g - edge_shade, 0.0, 1.0)
+    out_b = clamp(out_b - edge_shade * 0.92, 0.0, 1.0)
+    return [out_r, out_g, out_b]
+
+# CPU fallback shader (receives seed via u0 from on_draw_card_back)
+def classic_grid_cpu_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    ax = abs(nx)
+    ay = abs(ny)
+    aa = 0.0055
+
+    s = u0
+    s1 = floor(abs(sin(s * 12.9898 + 1.3) * 43758.5453))
+    s2 = floor(abs(sin(s * 78.2330 + 2.7) * 24634.6345))
+    s3 = floor(abs(sin(s * 37.7190 + 3.1) * 19381.2719))
+    s4 = floor(abs(sin(s * 93.1370 + 4.9) * 31729.4183))
+    s5 = floor(abs(sin(s * 51.4130 + 5.3) * 15823.7391))
+
+    pal_idx    = mod(s1, 10.0)
+    orient_idx = mod(s2, 2.0)
+    pat_idx    = mod(s3, 6.0)
+    scale_idx  = mod(s4, 3.0)
+    border_idx = mod(s5, 3.0)
+
+    if (abs(s - 15.0) < 0.5):
+        pal_idx    = 0.0
+        orient_idx = 0.0
+        pat_idx    = 0.0
+        scale_idx  = 0.0
+        border_idx = 0.0
+
+    bg_r = 0.980
+    bg_g = 0.968
+    bg_b = 0.952
+    ink_r = 0.695
+    ink_g = 0.115
+    ink_b = 0.178
+    sec_r = 0.820
+    sec_g = 0.345
+    sec_b = 0.405
+    brd_r = 0.980
+    brd_g = 0.968
+    brd_b = 0.952
+
+    if (pal_idx >= 0.5 and pal_idx < 1.5):
+        bg_r = 0.972
+        bg_g = 0.975
+        bg_b = 0.984
+        ink_r = 0.105
+        ink_g = 0.255
+        ink_b = 0.545
+        sec_r = 0.310
+        sec_g = 0.475
+        sec_b = 0.725
+        brd_r = 0.972
+        brd_g = 0.975
+        brd_b = 0.984
+    else:
+        if (pal_idx >= 1.5 and pal_idx < 2.5):
+            bg_r = 0.972
+            bg_g = 0.966
+            bg_b = 0.942
+            ink_r = 0.105
+            ink_g = 0.365
+            ink_b = 0.235
+            sec_r = 0.295
+            sec_g = 0.520
+            sec_b = 0.385
+            brd_r = 0.972
+            brd_g = 0.966
+            brd_b = 0.942
+        else:
+            if (pal_idx >= 2.5 and pal_idx < 3.5):
+                bg_r = 0.974
+                bg_g = 0.970
+                bg_b = 0.960
+                ink_r = 0.175
+                ink_g = 0.195
+                ink_b = 0.230
+                sec_r = 0.440
+                sec_g = 0.465
+                sec_b = 0.510
+                brd_r = 0.974
+                brd_g = 0.970
+                brd_b = 0.960
+            else:
+                if (pal_idx >= 3.5 and pal_idx < 4.5):
+                    bg_r = 0.970
+                    bg_g = 0.950
+                    bg_b = 0.918
+                    ink_r = 0.455
+                    ink_g = 0.095
+                    ink_b = 0.185
+                    sec_r = 0.665
+                    sec_g = 0.280
+                    sec_b = 0.345
+                    brd_r = 0.970
+                    brd_g = 0.950
+                    brd_b = 0.918
+                else:
+                    if (pal_idx >= 4.5 and pal_idx < 5.5):
+                        bg_r = 0.976
+                        bg_g = 0.970
+                        bg_b = 0.956
+                        ink_r = 0.095
+                        ink_g = 0.185
+                        ink_b = 0.365
+                        sec_r = 0.725
+                        sec_g = 0.145
+                        sec_b = 0.200
+                        brd_r = 0.976
+                        brd_g = 0.970
+                        brd_b = 0.956
+                    else:
+                        if (pal_idx >= 5.5 and pal_idx < 6.5):
+                            bg_r = 0.966
+                            bg_g = 0.978
+                            bg_b = 0.978
+                            ink_r = 0.080
+                            ink_g = 0.395
+                            ink_b = 0.430
+                            sec_r = 0.265
+                            sec_g = 0.565
+                            sec_b = 0.585
+                            brd_r = 0.966
+                            brd_g = 0.978
+                            brd_b = 0.978
+                        else:
+                            if (pal_idx >= 6.5 and pal_idx < 7.5):
+                                bg_r = 0.974
+                                bg_g = 0.956
+                                bg_b = 0.922
+                                ink_r = 0.645
+                                ink_g = 0.255
+                                ink_b = 0.135
+                                sec_r = 0.785
+                                sec_g = 0.465
+                                sec_b = 0.285
+                                brd_r = 0.974
+                                brd_g = 0.956
+                                brd_b = 0.922
+                            else:
+                                if (pal_idx >= 7.5 and pal_idx < 8.5):
+                                    bg_r = 0.976
+                                    bg_g = 0.966
+                                    bg_b = 0.974
+                                    ink_r = 0.365
+                                    ink_g = 0.145
+                                    ink_b = 0.430
+                                    sec_r = 0.640
+                                    sec_g = 0.440
+                                    sec_b = 0.220
+                                    brd_r = 0.976
+                                    brd_g = 0.966
+                                    brd_b = 0.974
+                                else:
+                                    bg_r = 0.082
+                                    bg_g = 0.148
+                                    bg_b = 0.275
+                                    ink_r = 0.935
+                                    ink_g = 0.918
+                                    ink_b = 0.875
+                                    sec_r = 0.780
+                                    sec_g = 0.665
+                                    sec_b = 0.425
+                                    brd_r = 0.974
+                                    brd_g = 0.964
+                                    brd_b = 0.942
+
+    grain = (fbm(px * 0.22, py * 0.22) - 0.5) * 0.022
+    linen = (sin(px * 1.55) * sin(py * 1.55)) * 0.006
+
+    gx = nx
+    gy = ny
+    if (orient_idx < 0.5):
+        gx = (nx + ny) * 0.70710678
+        gy = (nx - ny) * 0.70710678
+
+    freq = 6.2
+    if (scale_idx >= 0.5 and scale_idx < 1.5):
+        freq = 4.6
+    else:
+        if (scale_idx >= 1.5):
+            freq = 3.4
+
+    ux = gx * freq
+    uy = gy * freq
+    u_c = fract(ux) - 0.5
+    v_c = fract(uy) - 0.5
+    ax_c = abs(u_c)
+    ay_c = abs(v_c)
+    cx_c = 0.5 - ax_c
+    cy_c = 0.5 - ay_c
+    ix = floor(ux)
+    iy = floor(uy)
+    par = mod(abs(ix + iy), 2.0)
+
+    aa_c = clamp(freq * 0.0068, 0.018, 0.048)
+
+    ink_a = 0.0
+    sec_a = 0.0
+
+    if (pat_idx < 0.5):
+        p0_bx = 1.0 - smoothstep(0.115 - aa_c, 0.115 + aa_c, ax_c)
+        p0_by = 1.0 - smoothstep(0.115 - aa_c, 0.115 + aa_c, ay_c)
+        p0_band = clamp(p0_bx * 0.23 + p0_by * 0.23 + (p0_bx * p0_by) * 0.28, 0.0, 0.78)
+
+        p0_rx1 = 1.0 - smoothstep(0.016, 0.016 + aa_c, abs(ax_c - 0.155))
+        p0_ry1 = 1.0 - smoothstep(0.016, 0.016 + aa_c, abs(ay_c - 0.155))
+        p0_rx2 = 1.0 - smoothstep(0.014, 0.014 + aa_c, abs(ax_c - 0.052))
+        p0_ry2 = 1.0 - smoothstep(0.014, 0.014 + aa_c, abs(ay_c - 0.052))
+        p0_rail = max(max(p0_rx1, p0_ry1) * 0.88, max(p0_rx2, p0_ry2) * 0.72)
+
+        p0_dcen = cx_c + cy_c
+        p0_cfill = (1.0 - smoothstep(0.110 - aa_c, 0.110 + aa_c, p0_dcen)) * 0.24
+        p0_cring = (1.0 - smoothstep(0.014, 0.014 + aa_c, abs(p0_dcen - 0.155))) * 0.34
+
+        ink_a = clamp(max(p0_rail, p0_band), 0.0, 1.0)
+        sec_a = clamp(p0_cfill + p0_cring, 0.0, 0.75) * (1.0 - ink_a * 0.7)
+    else:
+        if (pat_idx < 1.5):
+            p1_bx = 1.0 - smoothstep(0.245 - aa_c, 0.245 + aa_c, ax_c)
+            p1_by = 1.0 - smoothstep(0.245 - aa_c, 0.245 + aa_c, ay_c)
+            p1_twill = (0.5 + 0.5 * sin((ux + uy) * 18.8495)) * 0.08
+            p1_single = clamp(p1_bx + p1_by - p1_bx * p1_by * 2.0, 0.0, 1.0)
+            p1_cross = p1_bx * p1_by
+            ink_a = clamp(p1_single * (0.30 + p1_twill) + p1_cross * 0.86, 0.0, 0.94)
+
+            p1_px = 1.0 - smoothstep(0.016, 0.016 + aa_c, ax_c)
+            p1_py = 1.0 - smoothstep(0.016, 0.016 + aa_c, ay_c)
+            sec_a = max(p1_px, p1_py) * 0.52 * (1.0 - p1_cross * 0.5)
+        else:
+            if (pat_idx < 2.5):
+                p2_rx1 = 1.0 - smoothstep(0.017, 0.017 + aa_c, ax_c)
+                p2_ry1 = 1.0 - smoothstep(0.017, 0.017 + aa_c, ay_c)
+                p2_rx2 = 1.0 - smoothstep(0.012, 0.012 + aa_c, abs(ax_c - 0.068))
+                p2_ry2 = 1.0 - smoothstep(0.012, 0.012 + aa_c, abs(ay_c - 0.068))
+                p2_node = 1.0 - smoothstep(0.082 - aa_c, 0.082 + aa_c, ax_c + ay_c)
+                ink_a = clamp(max(max(p2_rx1, p2_ry1) * 0.90, max(max(p2_rx2, p2_ry2) * 0.58, p2_node * 0.85)), 0.0, 1.0)
+
+                p2_mx = 1.0 - smoothstep(0.014, 0.014 + aa_c, cx_c)
+                p2_my = 1.0 - smoothstep(0.014, 0.014 + aa_c, cy_c)
+                sec_a = max(p2_mx, p2_my) * 0.72 * (1.0 - ink_a * 0.65)
+            else:
+                if (pat_idx < 3.5):
+                    p3_dbox = max(ax_c, ay_c)
+                    p3_din = ax_c + ay_c
+                    if (par < 0.5):
+                        p3_tile = 1.0 - smoothstep(0.415 - aa_c, 0.415 + aa_c, p3_dbox)
+                        p3_cut = (1.0 - smoothstep(0.145 - aa_c, 0.145 + aa_c, p3_din)) * 0.28
+                        ink_a = clamp(p3_tile - p3_cut, 0.0, 0.92)
+                        sec_a = p3_cut * 0.85
+                    else:
+                        p3_ring = 1.0 - smoothstep(0.018, 0.018 + aa_c, abs(p3_dbox - 0.415))
+                        p3_dot = 1.0 - smoothstep(0.105 - aa_c, 0.105 + aa_c, p3_dbox)
+                        ink_a = clamp(max(p3_ring * 0.55, p3_dot * 0.78), 0.0, 1.0)
+                        sec_a = (1.0 - smoothstep(0.016, 0.016 + aa_c, abs(p3_dbox - 0.255))) * 0.36
+                else:
+                    if (pat_idx < 4.5):
+                        p4_rail = max(1.0 - smoothstep(0.032, 0.032 + aa_c, ax_c),
+                                      1.0 - smoothstep(0.032, 0.032 + aa_c, ay_c))
+                        p4_incell = 1.0 - smoothstep(0.44 - aa_c, 0.44 + aa_c, max(cx_c, cy_c))
+                        p4_wc = ay_c
+                        p4_we = ax_c
+                        if (par >= 0.5):
+                            p4_wc = ax_c
+                            p4_we = ay_c
+                        p4_bars = 1.0 - smoothstep(0.32, 0.62, abs(sin(p4_wc * 18.8495)))
+                        p4_shade = 0.70 + 0.30 * smoothstep(0.04, 0.32, p4_we)
+                        ink_a = clamp(max(p4_rail * 0.82, p4_bars * (1.0 - p4_rail) * 0.68 * p4_shade), 0.0, 0.92)
+                        sec_a = (1.0 - p4_bars) * (1.0 - p4_rail) * 0.14 * p4_incell
+                    else:
+                        p5_rail = max(1.0 - smoothstep(0.022, 0.022 + aa_c, ax_c),
+                                      1.0 - smoothstep(0.022, 0.022 + aa_c, ay_c))
+                        p5_dbox = max(cx_c, cy_c)
+                        p5_rout = 1.0 - smoothstep(0.018, 0.018 + aa_c, abs(p5_dbox - 0.355))
+                        p5_rin  = 1.0 - smoothstep(0.016, 0.016 + aa_c, abs(p5_dbox - 0.210))
+                        p5_core = 1.0 - smoothstep(0.088 - aa_c, 0.088 + aa_c, p5_dbox)
+                        ink_a = clamp(max(p5_rail * 0.86, max(p5_rout * 0.72, p5_core * 0.84)), 0.0, 1.0)
+                        sec_a = p5_rin * 0.72 * (1.0 - ink_a * 0.6)
+
+    pat_r = mix(bg_r, sec_r, sec_a)
+    pat_g = mix(bg_g, sec_g, sec_a)
+    pat_b = mix(bg_b, sec_b, sec_a)
+    pat_r = mix(pat_r, ink_r, ink_a)
+    pat_g = mix(pat_g, ink_g, ink_a)
+    pat_b = mix(pat_b, ink_b, ink_a)
+
+    rad_card = hypot(nx * 0.82, ny * 0.68)
+    vig = 1.0 - smoothstep(0.45, 1.48, rad_card) * 0.065
+    pat_r = pat_r * vig + grain + linen
+    pat_g = pat_g * vig + grain + linen
+    pat_b = pat_b * vig + grain + linen
+
+    out_r = pat_r
+    out_g = pat_g
+    out_b = pat_b
+
+    if (border_idx >= 1.5):
+        qx = ax - 0.825
+        qy = ay - 1.225
+        d_panel = hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - 0.052
+        in_panel = 1.0 - smoothstep(-aa, aa, d_panel)
+
+        b1 = 1.0 - smoothstep(0.005, 0.012, abs(d_panel + 0.004))
+        b2 = 1.0 - smoothstep(0.003, 0.009, abs(d_panel + 0.032))
+        frame_a = clamp(max(b1 * 0.90, b2 * 0.65), 0.0, 1.0)
+
+        m_r = brd_r + grain + linen
+        m_g = brd_g + grain + linen
+        m_b = brd_b + grain + linen
+        out_r = mix(m_r, pat_r, in_panel)
+        out_g = mix(m_g, pat_g, in_panel)
+        out_b = mix(m_b, pat_b, in_panel)
+        out_r = mix(out_r, ink_r, frame_a)
+        out_g = mix(out_g, ink_g, frame_a)
+        out_b = mix(out_b, ink_b, frame_a)
+
+    qx_o = ax - 0.94
+    qy_o = ay - 1.34
+    d_outer = hypot(max(qx_o, 0.0), max(qy_o, 0.0)) + min(max(qx_o, qy_o), 0.0) - 0.06
+    edge_shade = smoothstep(-0.026, 0.0, d_outer) * 0.10
+    out_r = clamp(out_r - edge_shade, 0.0, 1.0)
+    out_g = clamp(out_g - edge_shade, 0.0, 1.0)
+    out_b = clamp(out_b - edge_shade * 0.92, 0.0, 1.0)
+    return [out_r, out_g, out_b]
+
+def on_draw_card_back(ctx, w, h):
+    ctx.apply_shader("classic_grid_cpu_shader", intensity=1.0, u0=seed)

@@ -1,0 +1,123 @@
+# ==============================================================================
+# SolEngine Procedural Ambience: Fireplace Crackle (.eats)
+# Warm hearth rumble, soft flame hiss, sharp ember crackles, and wood pops.
+# ==============================================================================
+
+sol.define_ambience({
+    id: "fireplace",
+    name: "Fireplace Crackle",
+    master_gain: 1.0,
+    acoustics: {
+        preset: "warm_room",
+        open_air: 0.0,
+        reflection_gain: 0.095,
+        room_size_ms: 17.0,
+        wall_damping_hz: 3400.0,
+        air_cutoff_hz: 15800.0,
+        low_mid_cut_db: 0.0
+    },
+    layers: [
+        {
+            name: "Hearth Rumble",
+            type: "noise_bed",
+            color: "brown",
+            filter: "lowpass",
+            cutoff: 240.0,
+            q: 0.707,
+            gain: 0.42,
+            lfo_rate: 0.10,
+            lfo_depth: 35.0,
+            amp_mod: 0.09,
+            azimuth: -28.0,
+            elevation: -12.0,
+            distance: 2.2,
+            stereo_spread: 0.40
+        },
+        {
+            name: "Exterior Breeze",
+            type: "noise_bed",
+            color: "pink",
+            filter: "bandpass",
+            cutoff: 520.0,
+            q: 0.60,
+            gain: 0.055,
+            lfo_rate: 0.07,
+            lfo_depth: 75.0,
+            amp_mod: 0.08,
+            azimuth: 78.0,
+            elevation: 10.0,
+            distance: 5.5,
+            stereo_spread: 0.55,
+            drift_rate: 0.03,
+            drift_arc: 18.0
+        },
+        {
+            name: "Ember Crackles",
+            type: "stochastic_grains",
+            rate: 15.0,
+            freq_min: 2000.0,
+            freq_max: 6800.0,
+            decay: 0.007,
+            q: 2.4,
+            gain: 0.50,
+            stereo_spread: 0.55,
+            azimuth: -28.0,
+            azimuth_spread: 24.0,
+            elevation: -10.0,
+            elevation_spread: 10.0,
+            distance: 2.1,
+            distance_spread: 0.5
+        },
+        {
+            name: "Wood Pops",
+            type: "stochastic_grains",
+            rate: 1.8,
+            freq_min: 220.0,
+            freq_max: 560.0,
+            decay: 0.032,
+            q: 3.0,
+            gain: 0.36,
+            stereo_spread: 0.40,
+            azimuth: -26.0,
+            azimuth_spread: 18.0,
+            elevation: -12.0,
+            elevation_spread: 8.0,
+            distance: 2.2,
+            distance_spread: 0.4
+        },
+        {
+            name: "Bark & Twigs",
+            type: "stochastic_grains",
+            rate: 6.5,
+            freq_min: 650.0,
+            freq_max: 1900.0,
+            decay: 0.015,
+            q: 1.8,
+            gain: 0.24,
+            stereo_spread: 0.60,
+            azimuth: -28.0,
+            azimuth_spread: 28.0,
+            elevation: -8.0,
+            elevation_spread: 12.0,
+            distance: 2.2,
+            distance_spread: 0.6
+        },
+        {
+            name: "Ember Sparkles",
+            type: "stochastic_grains",
+            rate: 9.0,
+            freq_min: 5500.0,
+            freq_max: 11500.0,
+            decay: 0.0035,
+            q: 2.6,
+            gain: 0.22,
+            stereo_spread: 0.70,
+            azimuth: -25.0,
+            azimuth_spread: 34.0,
+            elevation: 8.0,
+            elevation_spread: 18.0,
+            distance: 2.0,
+            distance_spread: 0.6
+        }
+    ]
+})

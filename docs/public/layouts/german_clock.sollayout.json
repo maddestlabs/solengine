@@ -1,0 +1,233 @@
+{
+  "spec": "card-layout/1",
+  "name": "German Clock",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -2.67
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": 1.08,
+      "y": -2.41
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 1.87,
+      "y": -1.71
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 2.16,
+      "y": -0.75
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.87,
+      "y": 0.2
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.08,
+      "y": 0.91
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 1.16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.08,
+      "y": 0.91
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -1.87,
+      "y": 0.2
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": -2.16,
+      "y": -0.75
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": -1.87,
+      "y": -1.71
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": -1.08,
+      "y": -2.41
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.75,
+      "z": 1
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.53,
+      "y": 2.67,
+      "z": 2
+    },
+    {
+      "id": "z14",
+      "role": "stock",
+      "x": -0.53,
+      "y": 2.67,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "german_clock",
+      "family": "Clock",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJHZXJtYW4gQ2xvY2siLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0yLjY3fSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMDgsInkiOi0yLjQxfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuODcsInkiOi0xLjcxfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMTYsInkiOi0wLjc1fSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuODcsInkiOjAuMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjA4LCJ5IjowLjkxfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6MS4xNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS4wOCwieSI6MC45MX0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS44NywieSI6MC4yfSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjE2LCJ5IjotMC43NX0seyJpZCI6InoxMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuODcsInkiOi0xLjcxfSx7ImlkIjoiejExIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS4wOCwieSI6LTIuNDF9LHsiaWQiOiJ6MTIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTAuNzUsInoiOjF9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTMsInkiOjIuNjcsInoiOjJ9LHsiaWQiOiJ6MTQiLCJyb2xlIjoic3RvY2siLCJ4IjotMC41MywieSI6Mi42NywieiI6Mn1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Clock Foundations (1-12)",
+          "desc": "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Center Foundation (Kings)",
+          "desc": "Starts with any King and builds 4 cards up in alternating colors (K, A, 2, 3)."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Center Foundation (Kings)",
+          "desc": "Starts with any King and builds 4 cards up in alternating colors (K, A, 2, 3)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "Draw 1 card at a time from Stock to Waste (2 redeals allowed)."
+        }
+      ]
+    }
+  }
+}

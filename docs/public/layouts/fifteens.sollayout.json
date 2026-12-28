@@ -1,0 +1,275 @@
+{
+  "spec": "card-layout/1",
+  "name": "Fifteens",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -1.48,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -1.48,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -1.48,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -1.48,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.06,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.06,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.06,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.06,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.6,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.6,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.6,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.6,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.14,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 3.14,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 3.14,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 3.14,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "fifteens",
+      "family": "Simple Addition",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGaWZ0ZWVucyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTMuMTQsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjotMS40OCwieiI6MjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOi0xLjQ4LCJ6IjoyMX0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjotMS40OCwieiI6MjJ9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6LTEuNDgsInoiOjIzfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjA2LCJ6IjoyNH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC4wNiwieiI6MjV9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC4wNiwieiI6MjZ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC4wNiwieiI6Mjd9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjEuNiwieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoxLjYsInoiOjI5fSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjoxLjYsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoxLjYsInoiOjMxfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6My4xNCwieiI6MzJ9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjozLjE0LCJ6IjozM30seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6My4xNCwieiI6MzR9LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjMuMTQsInoiOjM1fV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared cards."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Grid (1-16)",
+          "desc": "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets."
+        }
+      ]
+    }
+  }
+}

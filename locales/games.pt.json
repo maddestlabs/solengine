@@ -1,0 +1,410 @@
+{
+  "klondike_draw_1": {
+    "name": "Klondike (Virar 1)",
+    "description": "A paciência clássica. Monte em ordem decrescente alternando cores; vire 1 carta."
+  },
+  "klondike_draw_3": {
+    "name": "Klondike (Virar 3)",
+    "description": "Padrão de torneio. Cartas viradas de três em três com reciclagens ilimitadas."
+  },
+  "freecell": {
+    "name": "FreeCell",
+    "description": "Jogo aberto de pura estratégia com 4 células livres; quase toda mão tem solução."
+  },
+  "spider_1_suit": {
+    "name": "Spider (1 Naipe)",
+    "description": "Spider relaxante só com Espadas; monte sequências de Rei a Ás."
+  },
+  "spider_2_suits": {
+    "name": "Spider (2 Naipes)",
+    "description": "Desafio equilibrado com Espadas e Copas em dois baralhos."
+  },
+  "spider_4_suits": {
+    "name": "Spider (4 Naipes)",
+    "description": "O Spider clássico completo com os quatro naipes em dois baralhos."
+  },
+  "golf": {
+    "name": "Golfe",
+    "description": "Limpe as 7 colunas jogando cartas ±1 valor sobre a base."
+  },
+  "tripeaks": {
+    "name": "TriPeaks",
+    "description": "Limpe três picos encadeando cartas ±1 valor (Rei liga com Ás)."
+  },
+  "pyramid": {
+    "name": "Pirâmide",
+    "description": "Combine cartas livres que somam 13; Reis são removidos sozinhos."
+  },
+  "yukon": {
+    "name": "Yukon",
+    "description": "Mova qualquer grupo virado para cima; monte alternando cores."
+  },
+  "canfield": {
+    "name": "Canfield",
+    "description": "Clássico de cassino com reserva de 13 cartas e bases circulares."
+  },
+  "forty_thieves": {
+    "name": "Quarenta Ladrões",
+    "description": "Paciência estratégica de dois baralhos; monte no mesmo naipe carta por carta."
+  },
+  "bakers_dozen": {
+    "name": "Dúzia de Padeiro",
+    "description": "13 colunas abertas com Reis no fundo; desça sem importar o naipe."
+  },
+  "aces_up": {
+    "name": "Ases Acima",
+    "description": "Descarte cartas menores do mesmo naipe até restarem só os quatro Ases."
+  },
+  "accordion": {
+    "name": "Acordeão",
+    "description": "Comprima todo o baralho em uma única pilha empilhando a 1 ou 3 casas."
+  },
+  "clock": {
+    "name": "Relógio",
+    "description": "Coloque cada carta em sua hora antes de revelar os quatro Reis."
+  },
+  "scorpion": {
+    "name": "Escorpião",
+    "description": "Estilo Spider movendo grupos abertos; monte sequências completas por naipe."
+  },
+  "black_hole": {
+    "name": "Buraco Negro",
+    "description": "Limpe 17 leques para o Ás de Espadas jogando cartas ±1 valor."
+  },
+  "scoundrel": {
+    "name": "Scoundrel",
+    "description": "Paciência de masmorra com 44 cartas. Espadas/Paus são monstros, Ouros são armas e Copas são poções. Sobreviva ao baralho!"
+  },
+  "bakers_game": {
+    "name": "Jogo do Padeiro",
+    "description": "Predecessor histórico do FreeCell. Construção estrita pelo mesmo naipe; pura estratégia."
+  },
+  "beleaguered_castle": {
+    "name": "Castelo Sitiado",
+    "description": "Clássico vitoriano aberto. Os 4 Ases começam nas fundações; 8 colunas de 6 cartas abertas; construa em ordem decrescente sem importar o naipe."
+  },
+  "eight_off": {
+    "name": "Oito Livres",
+    "description": "8 células livres (4 preenchidas no início). Construa em ordem decrescente do mesmo naipe; apenas Reis em colunas vazias."
+  },
+  "calculation": {
+    "name": "Cálculo",
+    "description": "Clássico de pura habilidade. Construa 4 fundações sem naipe somando +1, +2, +3 e +4 até chegar aos Reis."
+  },
+  "double_klondike": {
+    "name": "Klondike Duplo",
+    "description": "Klondike de dois baralhos com 9 colunas escalonadas e 8 fundações. Cores alternadas; apenas Reis em espaços vazios; compra 3 ilimitada."
+  },
+  "seahaven_towers": {
+    "name": "Torres de Seahaven",
+    "description": "10 colunas de 5 cartas e 4 células livres (2 ocupadas). Construa no mesmo naipe; apenas Reis em colunas vazias."
+  },
+  "russian_solitaire": {
+    "name": "Paciência Russa",
+    "description": "Irmão desafiador do Yukon. Qualquer pilha aberta se move, mas a mesa aceita apenas o mesmo naipe."
+  },
+  "memory": {
+    "name": "Memória",
+    "description": "Jogo da Memória de 24 cartas (9 a Ás, 12 pares) em grade 8×3. Vire pares de mesmo valor."
+  },
+  "klondike_vegas": {
+    "name": "Klondike (Vegas)",
+    "description": "Klondike de cassino de Las Vegas. Compre o baralho por $52, ganhe $5 por carta na fundação; 1 passagem comprando 1 carta."
+  },
+  "poker_squares": {
+    "name": "Quadrados de Pôquer",
+    "description": "Quebra-cabeça 5×5 clássico. Posicione 25 cartas para formar 10 mãos de pôquer (5 linhas + 5 colunas); faça 100+ pontos."
+  },
+  "spiderette": {
+    "name": "Spiderette",
+    "description": "Spider compacto de 1 baralho em 7 colunas estilo Klondike. Monte sequências decrescentes do mesmo naipe de Rei a Ás."
+  },
+  "clock_patience": {
+    "name": "Relógio",
+    "description": "Clássico radial de 12 horas. Encaixe cada carta sob sua hora (A=1..Q=12, K=centro) antes de revelar o 4.º Rei."
+  },
+  "flower_garden": {
+    "name": "Jardim de Flores",
+    "description": "Clássico vitoriano. 6 canteiros de 6 cartas mais um buquê aberto de 16 cartas todas jogáveis a qualquer momento."
+  },
+  "la_belle_lucie": {
+    "name": "La Belle Lucie",
+    "description": "18 leques de cartas. Construa em ordem decrescente do mesmo naipe; mova apenas a carta do topo; espaços vazios não são preenchidos."
+  },
+  "crescent": {
+    "name": "Crescente",
+    "description": "16 pilhas abertas de 6 cartas cercam 4 fundações ascendentes e 4 descendentes. Construa ±1 no naipe (K↔A); até 3 rotações."
+  },
+  "gaps": {
+    "name": "Lacunas (Montana)",
+    "description": "Quebra-cabeça 4×13 clássico. Mova cartas para as lacunas formando linhas de 2 a Rei por naipe; 2 redistribuições parciais."
+  },
+  "monte_carlo": {
+    "name": "Monte Carlo",
+    "description": "Grade 5×5 de pares. Remova pares adjacentes (inclusive na diagonal) de mesmo valor; clique no monte para compactar."
+  },
+  "penguin": {
+    "name": "Pinguim",
+    "description": "Clássico aberto de David Parlett. 7 células livres, valor base dinâmico e sequências cíclicas do mesmo naipe."
+  },
+  "bisley": {
+    "name": "Bisley",
+    "description": "Clássico inglês de dupla fundação. 4 Ases sobem e 4 Reis descem por naipe até se encontrarem em 13 colunas abertas."
+  },
+  "cruel": {
+    "name": "Cruel",
+    "description": "Quebra-cabeça aberto com 4 Ases iniciais, 12 pilhas de 4, construção por naipe e recompras ilimitadas sem embaralhar em grupos de 4."
+  },
+  "easthaven": {
+    "name": "Easthaven",
+    "description": "Mecânica de Klondike com distribuições de Spider. Toque no monte para distribuir uma carta para cada uma das 7 colunas."
+  },
+  "osmosis": {
+    "name": "Osmose",
+    "description": "A fundação superior aceita qualquer carta do seu naipe; cada fileira inferior só aceita valores já presentes acima. Compra 3."
+  },
+  "giza": {
+    "name": "Gizé",
+    "description": "Variante aberta de Pirâmide. Todas as 24 cartas de reserva são visíveis em 8 colunas de 3; forme pares que somam 13."
+  },
+  "wasp": {
+    "name": "Vespa",
+    "description": "Variante acessível do Escorpião. Construa por naipe; qualquer pilha aberta se move; qualquer carta preenche espaços vazios."
+  },
+  "alaska": {
+    "name": "Alasca",
+    "description": "Variante de Yukon. Construa para cima ou para baixo no mesmo naipe; qualquer pilha aberta se move; apenas Reis em vazios."
+  },
+  "bowling_solitaire": {
+    "name": "Paciência de Boliche",
+    "description": "Clássico de 10 rodadas de Sid Sackson. Selecione 1 a 3 pinos adjacentes cuja soma módulo 10 iguale sua carta Bola. Faça 100+!"
+  },
+  "miss_milligan": {
+    "name": "Senhorita Milligan",
+    "description": "Clássico de 2 baralhos com bolso temporário. 8 colunas abertas; quando o monte acaba, o bolso de tecelagem é liberado."
+  },
+  "black_hole_infinite": {
+    "name": "Buraco Negro Infinito",
+    "description": "Buraco Negro generativo por semente com órbitas, espirais e cascatas únicas de 51 cartas abertas. Limpe tudo a ±1 valor."
+  },
+  "card_mahjong_infinite": {
+    "name": "Mahjong de Cartas Infinito",
+    "description": "Mahjong de cartas 3D generativo por semente. Combine pares livres de mesmo valor das camadas superiores para baixo."
+  },
+  "tri_peaks_infinite": {
+    "name": "TriPeaks Infinito",
+    "description": "TriPeaks generativo por semente com picos, vales e ondas únicos. Jogue cartas descobertas a ±1 valor (K↔A)."
+  },
+  "aces_and_kings": {
+    "name": "Ases e Reis",
+    "description": "Jogo tático de dois baralhos. Construa 4 fundações de A a K e 4 de K a A sem importar o naipe, com duas reservas de 13 cartas."
+  },
+  "free_table": {
+    "name": "Mesa Livre",
+    "description": "Sandbox livre para puristas. Crie até 5 baralhos e coringas, mova pilhas, vire, embaralhe e organize cartas livremente."
+  },
+  "solitaire_forge": {
+    "name": "Forja de Paciências",
+    "description": "Gerador procedural que cria geometria e regras únicas em cada semente, garantindo partidas 100% solucionáveis."
+  },
+  "double_easthaven": {
+    "name": "Easthaven Duplo",
+    "description": "Easthaven de dois baralhos (Cigano). 8 colunas de 3 cartas; cores alternadas; qualquer carta em vazios; monte distribui para todas as colunas."
+  },
+  "elevens": {
+    "name": "Onzes",
+    "description": "Quebra-cabeça 3×3. Combine pares que somam 11 (A+10..5+6) ou limpe o trio real J-Q-K quando todos estiverem visíveis."
+  },
+  "forty_and_eight": {
+    "name": "Quarenta e Oito",
+    "description": "Irmão de Quarenta Ladrões com 8 colunas de 5 cartas e 1 reciclagem. Construa por naipe movendo 1 carta; qualquer carta em vazios."
+  },
+  "intelligence": {
+    "name": "Inteligência",
+    "description": "18 leques de 3 cartas com dois baralhos. Construa subindo ou descendo por naipe; leques vazios recebem 3 cartas; 2 reciclagens."
+  },
+  "mrs_mop": {
+    "name": "Sra. Mop",
+    "description": "Spider aberto de 2 baralhos de Charles Jewell. Todas as 104 cartas abertas em 13 colunas de 8, sem monte."
+  },
+  "simple_simon": {
+    "name": "Simão Simples",
+    "description": "Spider aberto de 1 baralho sem monte. Todas as 52 cartas abertas em 10 colunas."
+  },
+  "thieves_of_egypt": {
+    "name": "Ladrões do Egito",
+    "description": "Híbrido de 2 baralhos em pirâmide de 10 colunas. Cores alternadas; apenas Reis em vazios; compra 1 com 1 reciclagem."
+  },
+  "will_o_the_wisp": {
+    "name": "Fogo-Fátuo",
+    "description": "Spider compacto de 1 baralho em 7 colunas de 3 cartas; distribua fileiras de 7 a partir do monte de 31 cartas."
+  },
+  "fourteens": {
+    "name": "Quatorzes",
+    "description": "Quebra-cabeça aberto de 12 colunas. Remova pares do topo que somam 14 (K+A, Q+2, J+3, 10+4, 9+5, 8+6, 7+7)."
+  },
+  "napoleons_tomb": {
+    "name": "Tumba de Napoleão",
+    "description": "Clássico radial de 1 baralho. Desça a Tumba central de 6 a Ás (em ciclo) e suba os 4 cantos de 7 a Rei usando 4 células auxiliares."
+  },
+  "thirteens": {
+    "name": "Trezes",
+    "description": "Adição simples 5×2. Combine cartas que somam 13 ou clique em Reis sozinhos para limpar."
+  },
+  "windmill": {
+    "name": "Moinho de Vento",
+    "description": "Clássico de 2 baralhos. Suba o eixo central até 52 cartas (K→A) e desça os 4 cantos de Rei a Ás a partir de 8 pás."
+  },
+  "sir_tommy": {
+    "name": "Sir Tommy",
+    "description": "A paciência documentada mais antiga (1870). Construa 4 fundações de Ás a Rei sem naipe organizando em 4 descartes livres."
+  },
+  "sultan": {
+    "name": "Sultão",
+    "description": "O Rei de Copas fica no centro; cerque-o com 8 Damas subindo os demais Reis e o Ás de Copas por naipe (2 reciclagens)."
+  },
+  "terrace": {
+    "name": "Terraço",
+    "description": "4 fundações cíclicas a partir de um valor base, reserva Terraço de 11 cartas e 6 colunas alternando cores (sem reciclagens)."
+  },
+  "algerian": {
+    "name": "Argelino",
+    "description": "Paciência clássica de 2 baralhos (1905). 4 fundações sobem e 4 descem por naipe; 8 colunas ±1 por naipe e 6 reservas."
+  },
+  "alhambra": {
+    "name": "Alhambra",
+    "description": "Dois baralhos: 4 Ases sobem e 4 Reis descem por naipe a partir de 8 reservas de 4 cartas e descarte (±1 cíclico; 2 reciclagens)."
+  },
+  "cribbage_squares": {
+    "name": "Quadrados de Cribbage",
+    "description": "Quebra-cabeça 4×4 clássico. Posicione 16 cartas, vire a 17.ª inicial e marque 61+ pontos nas 8 mãos (4 linhas + 4 colunas)."
+  },
+  "streets_and_alleys": {
+    "name": "Ruas e Becos",
+    "description": "Castelo Sitiado com os Ases embaralhados na mesa. Desenterre os Ases para subir as fundações por naipe."
+  },
+  "josephine": {
+    "name": "Josefina",
+    "description": "Idêntico a Quarenta Ladrões, mas permite mover sequências ordenadas do mesmo naipe em conjunto."
+  },
+  "king_albert": {
+    "name": "Rei Alberto",
+    "description": "Klondike aberto de 1 baralho em 9 colunas mais uma reserva belga de 7 cartas; movimentos individuais; qualquer carta em vazios."
+  },
+  "perpetual_motion": {
+    "name": "Movimento Perpétuo",
+    "description": "Distribua 4 cartas e empilhe valores iguais à esquerda. Quatro cartas iguais saem automaticamente; reciclagens ilimitadas."
+  },
+  "relaxed_pyramid": {
+    "name": "Pirâmide Relaxada",
+    "description": "Variante amigável de Pirâmide. Vença assim que limpar as 28 cartas da pirâmide, com reciclagens ilimitadas."
+  },
+  "saratoga_canfield": {
+    "name": "Canfield de Saratoga",
+    "description": "Regras originais do cassino de Saratoga (1890). Compre por $52, ganhe $5 por carta na fundação; 1 passagem comprando 3."
+  },
+  "shamrocks": {
+    "name": "Trevos",
+    "description": "18 leques abertos (máx. 3 cartas). Construa subindo ou descendo sem importar o naipe; espaços vazios não são preenchidos."
+  },
+  "tuts_tomb": {
+    "name": "Tumba de Tutancâmon",
+    "description": "O Rei de Espadas coroa a Pirâmide; compre 3 cartas com reciclagens ilimitadas e limpe pares que somam 13."
+  },
+  "fifty_two_card_pickup": {
+    "name": "Pega 52",
+    "description": "A famosa pegadinha infantil digitalizada: as 52 cartas caem espalhadas pela mesa e você precisa recolher uma por uma."
+  },
+  "agnes_sorel": {
+    "name": "Agnès Sorel",
+    "description": "Triângulo aberto de 7 colunas com valor base aleatório. Construa pela mesma cor (A→K); espaços ficam vazios; sem reciclagens."
+  },
+  "ali_baba": {
+    "name": "Ali Babá",
+    "description": "Quarenta Ladrões de 1 baralho em 10 colunas de 4. Mova sequências do mesmo naipe; qualquer carta em vazios; compra 1 sem reciclagem."
+  },
+  "all_in_a_row": {
+    "name": "Tudo em Fila",
+    "description": "Golf aberto sem monte (13 colunas de 4 abertas). Comece com qualquer carta exposta e limpe o tabuleiro a ±1 (K↔A)."
+  },
+  "buffalo_bill": {
+    "name": "Buffalo Bill",
+    "description": "Paciência aberta de 2 baralhos de David Parlett: 26 leques de 4 e 8 células de reserva. 4 fundações sobem e 4 descem por naipe."
+  },
+  "canister": {
+    "name": "Canister",
+    "description": "Paciência aberta de 1 baralho em 8 colunas sem monte. Construa para baixo sem importar o naipe movendo sequências ordenadas."
+  },
+  "demons_and_thieves": {
+    "name": "Demônios e Ladrões",
+    "description": "Híbrido de 2 baralhos de Canfield e Quarenta Ladrões: 8 fundações cíclicas, reserva de 13 cartas, 4 colunas alternadas e 5 por naipe."
+  },
+  "eight_by_eight": {
+    "name": "Oito por Oito",
+    "description": "Mesa aberta 8×8 de dois baralhos (desce sem importar o naipe) e compras decrescentes: 3, depois 2 e depois 1."
+  },
+  "four_leaf_clovers": {
+    "name": "Trevos de Quatro Folhas",
+    "description": "13 pilhas abertas de 4 cartas e 1 fundação contínua de Ás a Rei quatro vezes. Mesa ±1 cíclica sem importar o naipe."
+  },
+  "new_york": {
+    "name": "Nova York",
+    "description": "Estratégia de 2 baralhos com 3 descartes à escolha. Fundações cíclicas por naipe; 8 colunas alternando cores; sem reciclagens."
+  },
+  "nines": {
+    "name": "Noves",
+    "description": "Paciência de soma 9 em 3×3. Limpe pares que somam 9, noves sozinhos e quartetos 10-J-Q-K; espaços são repostos pelo monte."
+  },
+  "rainbow": {
+    "name": "Arco-Íris",
+    "description": "Primo acessível do Canfield. Construa a mesa para baixo sem importar o naipe; compra de 1 carta sem reciclagens."
+  },
+  "somerset": {
+    "name": "Somerset",
+    "description": "Klondike aberto de 1 baralho em 10 colunas sem monte. Alterne cores movendo uma carta por vez; qualquer carta em vazios."
+  },
+  "spiderette_one_suit": {
+    "name": "Spiderette (1 Naipe)",
+    "description": "Spiderette relaxado de 1 naipe: todas as 52 cartas são Espadas em 7 colunas. Monte 4 sequências completas de Rei a Ás."
+  },
+  "squadron": {
+    "name": "Esquadrão",
+    "description": "Quarenta Ladrões acessível com 3 células de reserva e 10 colunas de 4. Construa por naipe movendo 1 carta; compra 1 sem reciclagem."
+  },
+  "st_helena": {
+    "name": "Santa Helena",
+    "description": "4 Reis descem e 4 Ases sobem por naipe cercados por 12 pilhas abertas (±1 sem naipe nem ciclo). 2 reciclagens sem embaralhar."
+  },
+  "triple_freecell": {
+    "name": "FreeCell Triplo",
+    "description": "Grande FreeCell de três baralhos (156 cartas): 10 células livres, 12 fundações e 13 colunas abertas de 12 cartas."
+  },
+  "triple_klondike": {
+    "name": "Klondike Triplo",
+    "description": "Klondike de três baralhos (156 cartas) em triângulo de 13 colunas, 12 fundações, apenas Reis em vazios e compra 1 ilimitada."
+  },
+  "variegated_canfield": {
+    "name": "Canfield Variado",
+    "description": "Canfield de dois baralhos com os 8 Ases posicionados, reserva de 13 cartas e 5 colunas alternando cores. Compra 3, 2 reciclagens."
+  },
+  "auld_lang_syne": {
+    "name": "Auld Lang Syne",
+    "description": "Curiosidade vitoriana: 4 Ases pré-posicionados sobem sem importar o naipe; sem construção na mesa; distribui 4 cartas por vez."
+  },
+  "spiderette_two_suits": {
+    "name": "Spiderette (2 Naipes)",
+    "description": "Spiderette equilibrado de dois naipes (Espadas e Copas) em 7 colunas. Monte 4 sequências completas de Rei a Ás."
+  },
+  "archway": {
+    "name": "Arco",
+    "description": "Paciência aberta de 2 baralhos de David Parlett. 4 Ases sobem e 4 Reis descem por naipe a partir de 4 colunas e 13 reservas."
+  },
+  "backbone": {
+    "name": "Espinha Dorsal",
+    "description": "Dois baralhos com duas colunas inclinadas travadas por uma carta Tampa. Remova a Tampa primeiro e construa as 8 costelas por naipe."
+  },
+  "tri_peaks": {
+    "name": "TriPeaks",
+    "description": "Eliminação rápida de picos. Empilhe cartas a ±1 valor na base; ligação entre Rei e Ás permitida."
+  }
+}

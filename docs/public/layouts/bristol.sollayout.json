@@ -1,0 +1,292 @@
+{
+  "spec": "card-layout/1",
+  "name": "Bristol",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.52,
+      "y": -2.53,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.34,
+      "y": -2.53,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.84,
+      "y": -2.53,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 2.02,
+      "y": -2.53,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.97,
+      "y": -0.85,
+      "z": 20,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.99,
+      "y": -0.85,
+      "z": 21,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.99,
+      "y": -0.85,
+      "z": 22,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.97,
+      "y": -0.85,
+      "z": 23,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.97,
+      "y": 0.8,
+      "z": 24,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.99,
+      "y": 0.8,
+      "z": 25,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.99,
+      "y": 0.8,
+      "z": 26,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 2.97,
+      "y": 0.8,
+      "z": 27,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -1.63,
+      "y": 2.53,
+      "z": 30
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": -0.23,
+      "y": 2.53,
+      "z": 31
+    },
+    {
+      "id": "z15",
+      "role": "reserve",
+      "x": 0.95,
+      "y": 2.53,
+      "z": 32
+    },
+    {
+      "id": "z16",
+      "role": "reserve",
+      "x": 2.13,
+      "y": 2.53,
+      "z": 33
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "bristol",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCcmlzdG9sIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuNTIsInkiOi0yLjUzLCJ6IjoxMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC4zNCwieSI6LTIuNTMsInoiOjExfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuODQsInkiOi0yLjUzLCJ6IjoxMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjAyLCJ5IjotMi41MywieiI6MTN9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuOTcsInkiOi0wLjg1LCJ6IjoyMCwiZmFuIjpbMC4yNSwwLjBdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjk5LCJ5IjotMC44NSwieiI6MjEsImZhbiI6WzAuMjUsMC4wXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjk5LCJ5IjotMC44NSwieiI6MjIsImZhbiI6WzAuMjUsMC4wXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjk3LCJ5IjotMC44NSwieiI6MjMsImZhbiI6WzAuMjUsMC4wXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuOTcsInkiOjAuOCwieiI6MjQsImZhbiI6WzAuMjUsMC4wXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTksInkiOjAuOCwieiI6MjUsImZhbiI6WzAuMjUsMC4wXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC45OSwieSI6MC44LCJ6IjoyNiwiZmFuIjpbMC4yNSwwLjBdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjk3LCJ5IjowLjgsInoiOjI3LCJmYW4iOlswLjI1LDAuMF19LHsiaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi0xLjYzLCJ5IjoyLjUzLCJ6IjozMH0seyJpZCI6InoxNCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTAuMjMsInkiOjIuNTMsInoiOjMxfSx7ImlkIjoiejE1Iiwicm9sZSI6InJlc2VydmUiLCJ4IjowLjk1LCJ5IjoyLjUzLCJ6IjozMn0seyJpZCI6InoxNiIsInJvbGUiOiJyZXNlcnZlIiwieCI6Mi4xMywieSI6Mi41MywieiI6MzN9XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Fans (1-8)",
+          "desc": "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to deal 3 cards at a time — 1 card face-up onto each of the 3 Reserve piles (25 cards remain after deal; no redeal)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "R1",
+          "role": "reserve",
+          "name": "3 Reserve Piles",
+          "desc": "Top card is playable onto Foundations or Fans. Cards cannot be built onto Reserve piles; Stock deals refill them."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "R2",
+          "role": "reserve",
+          "name": "3 Reserve Piles",
+          "desc": "Top card is playable onto Foundations or Fans. Cards cannot be built onto Reserve piles; Stock deals refill them."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "R3",
+          "role": "reserve",
+          "name": "3 Reserve Piles",
+          "desc": "Top card is playable onto Foundations or Fans. Cards cannot be built onto Reserve piles; Stock deals refill them."
+        }
+      ]
+    }
+  }
+}

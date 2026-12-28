@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>SolLite — Minimal Elegant Solitaire</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="board-canvas"></canvas>
+
+    <!-- Dynamic RPG/Modern widget cards container (empty for classic games) -->
+    <div id="widget-layer" aria-live="polite"></div>
+
+    <!-- Minimal Elegant Floating Top Bar -->
+    <header id="topbar">
+      <div class="bar-left">
+        <button id="btn-games" class="pill pill-primary" title="Choose Game (/)">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span id="game-title">Klondike (Draw 1)</span>
+          <span class="caret" aria-hidden="true">&#9662;</span>
+        </button>
+      </div>
+
+      <div class="bar-center">
+        <div class="stat"><span class="stat-label">Moves</span><strong id="stat-moves">0</strong></div>
+        <div class="stat"><span class="stat-label">Score</span><strong id="stat-score">0</strong></div>
+        <div class="stat"><span class="stat-label">Time</span><strong id="stat-time">0:00</strong></div>
+        <div id="extra-stats"></div>
+      </div>
+
+      <div class="bar-right">
+        <button id="btn-undo" class="icon-btn" title="Undo (Z)" disabled>&#8630;</button>
+        <button id="btn-redo" class="icon-btn" title="Redo (Y)" disabled>&#8631;</button>
+        <button id="btn-hint" class="icon-btn" title="Hint (H)">&#10023;</button>
+        <button id="btn-new" class="pill" title="New Deal (N)">New Deal</button>
+        <button id="btn-rules" class="icon-btn" title="Rules &amp; Info">?</button>
+        <button id="btn-audio" class="icon-btn" title="Clockwork Aviary Audio (M)">&#9835;</button>
+        <button id="btn-fullscreen" class="icon-btn embed-only" title="Toggle Fullscreen">&#9974;</button>
+      </div>
+    </header>
+
+    <!-- Auto-Finish Floating Pill -->
+    <button id="btn-autofinish" class="floating-cta hidden">Auto-Finish &#10024;</button>
+
+    <!-- Whisper-subtle Live Demo badge (Embed Attract Mode, click passes through to cards) -->
+    <div id="demo-badge" class="demo-badge" aria-hidden="true">
+      <span class="demo-pulse"></span>
+      <span>Live Demo &middot; Click anywhere to play</span>
+    </div>
+
+    <!-- Audio Mixer Popover (Clockwork Aviary) -->
+    <aside id="audio-popover" class="popover hidden" role="dialog" aria-label="Audio Settings">
+      <div class="popover-head">
+        <div>
+          <div class="popover-title">Clockwork Aviary</div>
+          <div class="popover-sub">Procedural Web Audio</div>
+        </div>
+        <button id="btn-mute" class="pill pill-sm">Mute</button>
+      </div>
+
+      <label class="slider-row">
+        <span>Card Foley</span>
+        <input id="vol-foley" type="range" min="0" max="1" step="0.01" />
+      </label>
+      <label class="slider-row">
+        <span>Ambience Master</span>
+        <input id="vol-ambience" type="range" min="0" max="1" step="0.01" />
+      </label>
+      <div class="divider"></div>
+      <label class="slider-row sub">
+        <span>Tech-Bird Chirps</span>
+        <input id="vol-birds" type="range" min="0" max="1" step="0.01" />
+      </label>
+      <label class="slider-row sub">
+        <span>Clockwork Gears</span>
+        <input id="vol-gears" type="range" min="0" max="1" step="0.01" />
+      </label>
+      <label class="slider-row sub">
+        <span>Miniature Train</span>
+        <input id="vol-train" type="range" min="0" max="1" step="0.01" />
+      </label>
+    </aside>
+
+    <!-- Game Browser Modal -->
+    <div id="games-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game Browser">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2>SolLite Library</h2>
+            <p id="games-count-sub" class="muted">Loading games&hellip;</p>
+          </div>
+          <button id="btn-close-games" class="icon-btn" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-controls">
+          <input id="game-search" type="search" placeholder="Search 280+ solitaire games (Klondike, Spider, FreeCell, Golf&hellip;)" autocomplete="off" />
+          <div id="family-chips" class="chip-row"></div>
+        </div>
+        <div id="game-list" class="game-grid"></div>
+        <div class="modal-foot">
+          <span class="muted">Powered by Eatscript &amp; SolEngine</span>
+          <a id="link-full-engine" class="pill pill-sm" href="../web/index.html" target="_blank" rel="noopener">Open in Full SolEngine &#8599;</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Drawer Modal -->
+    <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game Rules">
+      <div class="modal-card modal-narrow">
+        <div class="modal-head">
+          <div>
+            <h2 id="rules-title">Rules</h2>
+            <p id="rules-family" class="muted"></p>
+          </div>
+          <button id="btn-close-rules" class="icon-btn" aria-label="Close">&times;</button>
+        </div>
+        <div id="rules-body" class="rules-body"></div>
+        <div class="modal-foot">
+          <button id="btn-restart-deal" class="pill pill-sm">Restart Deal</button>
+          <span id="seed-label" class="muted">Seed #2026</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Defeat Overlay -->
+    <div id="end-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-compact">
+        <div class="end-badge" id="end-badge">&#9819;</div>
+        <h2 id="end-title">Victory</h2>
+        <p id="end-sub" class="muted"></p>
+        <div class="end-stats" id="end-stats"></div>
+        <div class="end-actions">
+          <button id="btn-end-new" class="pill pill-primary">New Deal</button>
+          <button id="btn-end-replay" class="pill">Replay Seed</button>
+          <button id="btn-end-games" class="pill">Other Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle loading toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="./sollite.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

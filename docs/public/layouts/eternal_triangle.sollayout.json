@@ -1,0 +1,345 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eternal Triangle",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -5.04,
+      "y": -0.85,
+      "z": 10
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.8,
+      "y": -0.85,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.68,
+      "y": -0.85,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -0.56,
+      "y": -0.85,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 0.56,
+      "y": -0.85,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 1.68,
+      "y": -0.85,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 2.8,
+      "y": -0.85,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 3.92,
+      "y": -0.85,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 5.04,
+      "y": -0.85,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -5.04,
+      "y": 0.85,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.92,
+      "y": 0.85,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.8,
+      "y": 0.85,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.68,
+      "y": 0.85,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.56,
+      "y": 0.85,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.56,
+      "y": 0.85,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.68,
+      "y": 0.85,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.8,
+      "y": 0.85,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.92,
+      "y": 0.85,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 5.04,
+      "y": 0.85,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.28
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eternal_triangle",
+      "family": "Klondike",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFdGVybmFsIFRyaWFuZ2xlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi01LjA0LCJ5IjotMC44NSwieiI6MTB9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuOCwieSI6LTAuODUsInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjY4LCJ5IjotMC44NSwieiI6MjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTYsInkiOi0wLjg1LCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU2LCJ5IjotMC44NSwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS42OCwieSI6LTAuODUsInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuOCwieSI6LTAuODUsInoiOjI1fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTIsInkiOi0wLjg1LCJ6IjoyNn0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjA0LCJ5IjotMC44NSwieiI6Mjd9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjA0LCJ5IjowLjg1LCJ6IjozMCwiZmFuIjpbMC4wLDAuMjhdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45MiwieSI6MC44NSwieiI6MzEsImZhbiI6WzAuMCwwLjI4XX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuOCwieSI6MC44NSwieiI6MzIsImZhbiI6WzAuMCwwLjI4XX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNjgsInkiOjAuODUsInoiOjMzLCJmYW4iOlswLjAsMC4yOF19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU2LCJ5IjowLjg1LCJ6IjozNCwiZmFuIjpbMC4wLDAuMjhdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU2LCJ5IjowLjg1LCJ6IjozNSwiZmFuIjpbMC4wLDAuMjhdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjY4LCJ5IjowLjg1LCJ6IjozNiwiZmFuIjpbMC4wLDAuMjhdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjgsInkiOjAuODUsInoiOjM3LCJmYW4iOlswLjAsMC4yOF19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTIsInkiOjAuODUsInoiOjM4LCJmYW4iOlswLjAsMC4yOF19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuMDQsInkiOjAuODUsInoiOjM5LCJmYW4iOlswLjAsMC4yOF19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "49 cards; click to deal 1 face-up card onto each of the 10 Tableau columns."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "10-Column Open Triangle",
+          "desc": "Dealt 1 to 10 face-up (55 cards); build down alternating colors; ordered runs move; Kings only to empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

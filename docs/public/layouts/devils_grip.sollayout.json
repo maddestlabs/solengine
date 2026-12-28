@@ -1,0 +1,410 @@
+{
+  "spec": "card-layout/1",
+  "name": "Devil's Grip",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "tableau",
+      "x": -3.99,
+      "y": -2.31,
+      "z": 20
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -2.31,
+      "z": 21
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -2.31,
+      "z": 22
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -2.31,
+      "z": 23
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -2.31,
+      "z": 24
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -2.31,
+      "z": 25
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -2.31,
+      "z": 26
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 3.99,
+      "y": -2.31,
+      "z": 27
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -3.99,
+      "y": -0.77,
+      "z": 28
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -0.77,
+      "z": 29
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.77,
+      "z": 30
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.77,
+      "z": 31
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.77,
+      "z": 32
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.77,
+      "z": 33
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -0.77,
+      "z": 34
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.99,
+      "y": -0.77,
+      "z": 35
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.77,
+      "z": 36
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.77,
+      "z": 37
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.77,
+      "z": 38
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.77,
+      "z": 39
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.77,
+      "z": 40
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.77,
+      "z": 41
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.77,
+      "z": 42
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.77,
+      "z": 43
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 2.31,
+      "z": 44
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 2.31,
+      "z": 45
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "devils_grip",
+      "family": "Picture Gallery",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJEZXZpbCdzIEdyaXAiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6LTIuMzEsInoiOjIwfSx7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjotMi4zMSwieiI6MjF9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0yLjMxLCJ6IjoyMn0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTIuMzEsInoiOjIzfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0yLjMxLCJ6IjoyNH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMi4zMSwieiI6MjV9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6LTIuMzEsInoiOjI2fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOi0yLjMxLCJ6IjoyN30seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6LTAuNzcsInoiOjI4fSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjotMC43NywieiI6Mjl9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjotMC43NywieiI6MzB9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjotMC43NywieiI6MzF9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0wLjc3LCJ6IjozMn0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6LTAuNzcsInoiOjMzfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjotMC43NywieiI6MzR9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOi0wLjc3LCJ6IjozNX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuNzcsInoiOjM2fSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC43NywieiI6Mzd9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjc3LCJ6IjozOH0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuNzcsInoiOjM5fSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjc3LCJ6Ijo0MH0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC43NywieiI6NDF9LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuNzcsInoiOjQyfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjc3LCJ6Ijo0M30seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjIuMzEsInoiOjQ0fSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6Mi4zMSwieiI6NDV9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "T1",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T2",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T3",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T4",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T5",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T6",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T7",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T8",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T9",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T10",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T11",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T12",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T13",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T14",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T15",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T16",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T17",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T18",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T19",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T20",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T21",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T22",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T23",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T24",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T25",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T26",
+          "role": "tableau",
+          "name": "3x8 Grid (24 Stacks)",
+          "desc": "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)."
+        }
+      ]
+    }
+  }
+}
