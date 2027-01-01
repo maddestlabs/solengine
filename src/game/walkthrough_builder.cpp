@@ -311,6 +311,9 @@ bool WalkthroughBuilder::buildFromDemoSteps(
         }
 
         if (keepText || !highlights.empty()) {
+            if (keepText && highlights.empty()) {
+                AutoPlayController::appendReferencedZoneHighlights(sim, noteText, highlights);
+            }
             uint8_t flags = ReplayNote_HighlightMove;
             if (!highlights.empty()) flags |= ReplayNote_HasHighlights;
             track.setNote(
@@ -372,17 +375,24 @@ void WalkthroughBuilder::enrichSolverTrack(
         if (i == 0) {
             const auto& doc = startBoard.docManifest();
             const std::string goal = !doc.winGoal.empty() ? stripDocBrackets(doc.winGoal) : def.description;
-            if (!goal.empty() && noteText.empty()) {
+            if (!goal.empty()) {
+                // Keep Step 0 focused purely on the Goal so the first move's rule
+                // (Foundation, Tableau, Stock, etc.) appears cleanly as its own hint
+                // on the next matching move without being marked seen prematurely.
                 noteText = trf("wt.goal", "Goal: {0}", {goal});
-                appendDocOpeningHighlights(startBoard, highlights);
-            } else if (!goal.empty() && (goal.size() + noteText.size() + 8) <= ReplayTrack::kMaxNoteTextLen) {
-                noteText = trf("wt.goal", "Goal: {0}", {goal}) + "\n" + noteText;
+                AutoPlayController::appendReferencedZoneHighlights(sim, noteText, highlights);
+                if (highlights.empty()) {
+                    appendDocOpeningHighlights(startBoard, highlights);
+                }
             }
         }
 
         if (!noteText.empty()) {
             const std::string key = normalizeConceptKey(noteText);
             if (!key.empty() && seenConcepts.insert(key).second) {
+                if (highlights.empty()) {
+                    AutoPlayController::appendReferencedZoneHighlights(sim, noteText, highlights);
+                }
                 uint8_t flags = ReplayNote_HighlightMove | (highlights.empty() ? 0 : ReplayNote_HasHighlights);
                 track.setNote(i, truncateText(noteText, ReplayTrack::kMaxNoteTextLen), flags, std::move(highlights));
             }

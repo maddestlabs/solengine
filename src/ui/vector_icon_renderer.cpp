@@ -476,6 +476,48 @@ void drawShowMeIcon(
                     cx, cy, radius, baseR, baseG, baseB, hiR, hiG, hiB, alpha, drawShadow);
 }
 
+void drawVoiceReadIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    float cx, float cy, float radius,
+    float baseR, float baseG, float baseB,
+    float hiR, float hiG, float hiB,
+    float alpha,
+    bool drawShadow
+) {
+    if (radius <= 0.5f || alpha <= 0.0f) return;
+
+    // Chiseled low-poly Speaker Horn + radiating acoustic wave arcs ("Read Aloud / Voice Narration")
+    static constexpr LowPolyTri kTris[] = {
+        // Speaker body (left block, top-left lit -> bottom-right shaded)
+        { -0.92f, -0.34f, -0.44f, -0.34f, -0.68f,  0.00f, 3 },
+        { -0.92f, -0.34f, -0.68f,  0.00f, -0.92f,  0.34f, 2 },
+        { -0.92f,  0.34f, -0.68f,  0.00f, -0.44f,  0.34f, 1 },
+        { -0.44f, -0.34f, -0.44f,  0.34f, -0.68f,  0.00f, 1 },
+        // Flared speaker horn cone (beveled upper & lower facets)
+        { -0.44f, -0.34f,  0.14f, -0.76f, -0.10f,  0.00f, 3 },
+        {  0.14f, -0.76f,  0.14f,  0.00f, -0.10f,  0.00f, 2 },
+        { -0.44f, -0.34f, -0.10f,  0.00f, -0.44f,  0.34f, 1 },
+        { -0.44f,  0.34f, -0.10f,  0.00f,  0.14f,  0.76f, 0 },
+        { -0.10f,  0.00f,  0.14f,  0.00f,  0.14f,  0.76f, 0 },
+    };
+    drawLowPolyMesh(r, kTris, sizeof(kTris) / sizeof(kTris[0]),
+                    cx, cy, radius, baseR, baseG, baseB, hiR, hiG, hiB, alpha, drawShadow);
+
+    // Two crisp radiating acoustic wave arcs centered on the right (3 o'clock = +pi/2 in drawArc)
+    constexpr float kHalfPi = 1.5707963267948966f;
+    const float waveCx = cx + 0.12f * radius;
+    const float sw = std::clamp(radius * 0.19f, 1.05f, 2.2f);
+    const float r1 = 0.44f * radius;
+    const float r2 = 0.78f * radius;
+    if (drawShadow) {
+        const float off = std::max(0.8f, radius * 0.08f);
+        r.drawArc(waveCx + off, cy + off, r1, kHalfPi - 0.65f, kHalfPi + 0.65f, 0.03f, 0.02f, 0.01f, alpha * 0.45f, sw, 10);
+        r.drawArc(waveCx + off, cy + off, r2, kHalfPi - 0.72f, kHalfPi + 0.72f, 0.03f, 0.02f, 0.01f, alpha * 0.45f, sw, 12);
+    }
+    r.drawArc(waveCx, cy, r1, kHalfPi - 0.65f, kHalfPi + 0.65f, hiR, hiG, hiB, alpha * 0.96f, sw, 10);
+    r.drawArc(waveCx, cy, r2, kHalfPi - 0.72f, kHalfPi + 0.72f, baseR, baseG, baseB, alpha * 0.85f, sw, 12);
+}
+
 void drawBellIcon(
     eatsbits::ui::BatchRenderer2D& r,
     float cx, float cy, float radius,
@@ -1658,10 +1700,11 @@ float computeGameRuleStripHits(
     const SolitaireGameDef& def,
     float x, float y, float maxW,
     std::vector<RuleBadgeHit>& outHits,
-    bool includeDecks
+    bool includeDecks,
+    uint32_t badgeMask
 ) {
     outHits.clear();
-    if (maxW < 80.0f) return 0.0f;
+    if (maxW < 80.0f || badgeMask == RuleBadge_None) return 0.0f;
 
     const float pillH = 22.0f;
     const float gap = 5.0f;
@@ -1679,7 +1722,7 @@ float computeGameRuleStripHits(
     };
 
     // 1. Decks pill
-    if (includeDecks) {
+    if (includeDecks && (badgeMask & RuleBadge_Decks) != 0u) {
         char buf[16];
         if (def.deckCards > 0) {
             std::snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(def.deckCards));
@@ -1691,17 +1734,17 @@ float computeGameRuleStripHits(
     }
 
     // 2. Tableau build rule
-    if (!def.tableauBuild.empty() && def.tableauBuild != "none") {
+    if ((badgeMask & RuleBadge_TableauBuild) != 0u && !def.tableauBuild.empty() && def.tableauBuild != "none") {
         addPill(36.0f, buildTableauTooltip(def));
     }
 
     // 3. Empty tableau column rule
-    if (!def.emptyTableau.empty()) {
+    if ((badgeMask & RuleBadge_EmptyTableau) != 0u && !def.emptyTableau.empty()) {
         addPill(24.0f, buildEmptyTableauTooltip(def));
     }
 
     // 4. Stock / Redeals pill
-    {
+    if ((badgeMask & RuleBadge_Stock) != 0u) {
         const bool hasStock = (!def.stockDealMode.empty() && def.stockDealMode != "none");
         if (!hasStock) {
             addPill(24.0f, buildStockTooltip(def));
@@ -1720,13 +1763,13 @@ float computeGameRuleStripHits(
     }
 
     // 5. Foundation / Wrap pill
-    if (def.foundations > 0 || def.wrapRanks) {
+    if ((badgeMask & RuleBadge_Foundation) != 0u && (def.foundations > 0 || def.wrapRanks)) {
         const char* fTxt = def.wrapRanks ? "K<>A" : "A>K";
         const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, fTxt);
         addPill(tw + 12.0f, buildFoundationTooltip(def));
     }
 
-    return (curY - y) + pillH;
+    return outHits.empty() ? 0.0f : ((curY - y) + pillH);
 }
 
 float drawGameRuleStrip(
@@ -1737,16 +1780,18 @@ float drawGameRuleStrip(
     float trimR, float trimG, float trimB,
     float alpha,
     std::vector<RuleBadgeHit>* outHits,
-    bool includeDecks
+    bool includeDecks,
+    uint32_t badgeMask
 ) {
     if (outHits) outHits->clear();
-    if (maxW < 80.0f || alpha <= 0.0f) return 0.0f;
+    if (maxW < 80.0f || alpha <= 0.0f || badgeMask == RuleBadge_None) return 0.0f;
 
     const float pillH = 22.0f;
     const float gap = 5.0f;
     const float fontSz = 9.0f;
     float curX = x;
     float curY = y;
+    int drawnCount = 0;
 
     auto nextPill = [&](float pillW, std::string tip) -> bool {
         if (curX + pillW > x + maxW && curX > x) {
@@ -1758,11 +1803,12 @@ float drawGameRuleStrip(
         if (outHits) {
             outHits->push_back({curX, curY, pillW, pillH, std::move(tip)});
         }
+        ++drawnCount;
         return true;
     };
 
     // 1. Decks pill: [mini-deck-icon 1x / 2x]
-    if (includeDecks) {
+    if (includeDecks && (badgeMask & RuleBadge_Decks) != 0u) {
         char buf[16];
         if (def.deckCards > 0) {
             std::snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(def.deckCards));
@@ -1780,7 +1826,7 @@ float drawGameRuleStrip(
     }
 
     // 2. Tableau build rule pictogram: [↓ ♦♠] (alt_color), [↓ ♠♠] (same_suit), [↓ ★] (any_suit)
-    if (!def.tableauBuild.empty() && def.tableauBuild != "none") {
+    if ((badgeMask & RuleBadge_TableauBuild) != 0u && !def.tableauBuild.empty() && def.tableauBuild != "none") {
         const float pw = 36.0f;
         nextPill(pw, buildTableauTooltip(def));
         // Downward build arrow on left
@@ -1811,7 +1857,7 @@ float drawGameRuleStrip(
     }
 
     // 3. Empty tableau column rule: hollow card frame with K / ★ / ×
-    if (!def.emptyTableau.empty()) {
+    if ((badgeMask & RuleBadge_EmptyTableau) != 0u && !def.emptyTableau.empty()) {
         const float pw = 24.0f;
         nextPill(pw, buildEmptyTableauTooltip(def));
         const float cx = curX + pw * 0.5f;
@@ -1835,7 +1881,7 @@ float drawGameRuleStrip(
     }
 
     // 4. Stock / Redeals pill: [↺ ∞] / [↺ N] / [⊘]
-    {
+    if ((badgeMask & RuleBadge_Stock) != 0u) {
         const bool hasStock = (!def.stockDealMode.empty() && def.stockDealMode != "none");
         if (!hasStock) {
             const float pw = 24.0f;
@@ -1868,7 +1914,7 @@ float drawGameRuleStrip(
     }
 
     // 5. Foundation / Wrap pill: [A>K] or [K<>A]
-    if (def.foundations > 0 || def.wrapRanks) {
+    if ((badgeMask & RuleBadge_Foundation) != 0u && (def.foundations > 0 || def.wrapRanks)) {
         const char* fTxt = def.wrapRanks ? "K<>A" : "A>K";
         const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, fTxt);
         const float pw = tw + 12.0f;
@@ -1878,7 +1924,7 @@ float drawGameRuleStrip(
         curX += pw + gap;
     }
 
-    return (curY - y) + pillH;
+    return (drawnCount > 0) ? ((curY - y) + pillH) : 0.0f;
 }
 
 void drawSettingsTabIcon(

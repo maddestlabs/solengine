@@ -581,6 +581,7 @@ void AutoPlayController::resetAutoRuleNoteSession(bool clearSeenHistory) {
     activeRuleNoteAge_ = 0.0f;
     hintHoldDuration_ = 0.0f;
     hintHoldElapsed_ = 0.0f;
+    hintHoldSpeechExtra_ = 0.0f;
     directorHintActive_ = false;
     directorHintHasMove_ = false;
 }
@@ -614,6 +615,7 @@ void AutoPlayController::clearDirectorRuleHint() noexcept {
     activeRuleNoteAge_ = 0.0f;
     hintHoldDuration_ = 0.0f;
     hintHoldElapsed_ = 0.0f;
+    hintHoldSpeechExtra_ = 0.0f;
 }
 
 AutoPlayController::ResolvedMovePiles AutoPlayController::resolveVisualPiles(
@@ -1044,6 +1046,171 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
     return {};
 }
 
+void AutoPlayController::appendReferencedZoneHighlights(
+    const SolitaireBoard& board,
+    std::string_view text,
+    std::vector<ReplayHighlight>& out
+) {
+    if (text.empty() || out.size() >= ReplayTrack::kMaxHighlightsPerNote) return;
+
+    const auto& piles = board.piles();
+    if (piles.empty()) return;
+
+    // Lowercase copy with non-alnum collapsed to single spaces for clean whole-word matching
+    std::string norm;
+    norm.reserve(text.size() + 2);
+    norm.push_back(' ');
+    bool lastSpace = true;
+    for (unsigned char c : text) {
+        if (std::isalnum(c)) {
+            norm.push_back(static_cast<char>(std::tolower(c)));
+            lastSpace = false;
+        } else if (!lastSpace) {
+            norm.push_back(' ');
+            lastSpace = true;
+        }
+    }
+    if (!lastSpace) norm.push_back(' ');
+
+    auto findTermPos = [&](std::string_view term) -> size_t {
+        if (term.empty()) return std::string::npos;
+        std::string needle;
+        needle.reserve(term.size() + 2);
+        needle.push_back(' ');
+        needle.append(term);
+        needle.push_back(' ');
+        return norm.find(needle);
+    };
+
+    auto findFirstPileOfType = [&](PileType pt) -> int {
+        for (size_t i = 0; i < piles.size(); ++i) {
+            if (piles[i].type == pt) return static_cast<int>(i);
+        }
+        return -1;
+    };
+
+    struct Candidate {
+        size_t pos;
+        ReplayHighlight hl;
+        int dedupKey; // >=0: PileType, <0: -(zoneIndex + 1)
+    };
+    std::vector<Candidate> candidates;
+
+    // 1. Check standard solitaire zone sections (Stock, Waste, Foundation, Tableau, FreeCell)
+    struct StandardZoneRule {
+        PileType type;
+        const char* terms[6];
+    };
+    static constexpr StandardZoneRule kStdRules[] = {
+        {PileType::Stock,      {"stock", "talon", "draw pile", nullptr, nullptr, nullptr}},
+        {PileType::Waste,      {"waste", "discard", "discard pile", nullptr, nullptr, nullptr}},
+        {PileType::Foundation, {"foundation", "foundations", "home", nullptr, nullptr, nullptr}},
+        {PileType::Tableau,    {"tableau", "tableaus", "tableaux", "column", "columns", "cascade"}},
+        {PileType::FreeCell,   {"free cell", "free cells", "freecell", "freecells", "cell", "reserve"}},
+    };
+
+    for (const auto& rule : kStdRules) {
+        const int pileIdx = findFirstPileOfType(rule.type);
+        if (pileIdx < 0) continue;
+        size_t bestPos = std::string::npos;
+        for (const char* t : rule.terms) {
+            if (!t) break;
+            const size_t p = findTermPos(t);
+            if (p != std::string::npos && p < bestPos) bestPos = p;
+        }
+        if (bestPos != std::string::npos) {
+            ReplayHighlight hl{};
+            hl.kind = HighlightKind::ZoneGroup;
+            hl.pileIdx = static_cast<uint8_t>(std::min(pileIdx, 255));
+            hl.count = 1;
+            candidates.push_back(Candidate{bestPos, hl, static_cast<int>(rule.type)});
+        }
+    }
+
+    // 2. Check game-authored docManifest().zones by title (e.g. "Reserve", "Pyramid", "Market")
+    const auto& docZones = board.docManifest().zones;
+    for (const auto& zd : docZones) {
+        if (zd.title.empty() || zd.zoneIndex >= piles.size()) continue;
+        std::string zTitle;
+        zTitle.reserve(zd.title.size());
+        bool zLastSp = true;
+        for (unsigned char c : zd.title) {
+            if (std::isalnum(c)) {
+                zTitle.push_back(static_cast<char>(std::tolower(c)));
+                zLastSp = false;
+            } else if (!zLastSp) {
+                zTitle.push_back(' ');
+                zLastSp = true;
+            }
+        }
+        while (!zTitle.empty() && zTitle.back() == ' ') zTitle.pop_back();
+        if (zTitle.size() < 3) continue;
+
+        const size_t pos = findTermPos(zTitle);
+        if (pos == std::string::npos) continue;
+
+        // Skip if already matched by PileType when there's only one doc zone of that type
+        const int ptKey = static_cast<int>(piles[zd.zoneIndex].type);
+        bool alreadyCoveredByType = false;
+        for (const auto& c : candidates) {
+            if (c.dedupKey == ptKey) {
+                alreadyCoveredByType = true;
+                break;
+            }
+        }
+        if (alreadyCoveredByType) continue;
+
+        ReplayHighlight hl{};
+        if (zd.zoneIndices.size() > 1) {
+            bool contiguous = true;
+            for (size_t i = 1; i < zd.zoneIndices.size(); ++i) {
+                if (zd.zoneIndices[i] != zd.zoneIndices[i - 1] + 1) {
+                    contiguous = false;
+                    break;
+                }
+            }
+            if (contiguous) {
+                hl.kind = HighlightKind::PileSpan;
+                hl.pileIdx = zd.zoneIndices.front();
+                hl.count = static_cast<uint8_t>(std::min<size_t>(zd.zoneIndices.size(), 255));
+            } else {
+                hl.kind = HighlightKind::ZoneGroup;
+                hl.pileIdx = zd.zoneIndex;
+                hl.count = 1;
+            }
+        } else {
+            hl.kind = HighlightKind::ZoneGroup;
+            hl.pileIdx = zd.zoneIndex;
+            hl.count = 1;
+        }
+        candidates.push_back(Candidate{pos, hl, -(static_cast<int>(zd.zoneIndex) + 1)});
+    }
+
+    if (candidates.empty()) return;
+
+    // Order by first mention in the hint text so Primary (gold) highlights the first section
+    // and Accent (teal) highlights the second section.
+    std::sort(candidates.begin(), candidates.end(),
+              [](const Candidate& a, const Candidate& b) { return a.pos < b.pos; });
+
+    size_t added = 0;
+    for (auto& cand : candidates) {
+        if (out.size() >= ReplayTrack::kMaxHighlightsPerNote || added >= 3) break;
+        bool dup = false;
+        for (const auto& existing : out) {
+            if (existing.kind == cand.hl.kind && existing.pileIdx == cand.hl.pileIdx &&
+                existing.count == cand.hl.count) {
+                dup = true;
+                break;
+            }
+        }
+        if (dup) continue;
+        cand.hl.style = ((out.size() % 2) == 0) ? HighlightStyle::Primary : HighlightStyle::Accent;
+        out.push_back(cand.hl);
+        ++added;
+    }
+}
+
 void AutoPlayController::evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard& board) {
     activeRuleNoteMoveIdx_ = currentMoveIdx_;
     activeRuleNoteText_.clear();
@@ -1051,6 +1218,7 @@ void AutoPlayController::evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard
     activeRuleNoteAge_ = 0.0f;
     hintHoldDuration_ = 0.0f;
     hintHoldElapsed_ = 0.0f;
+    hintHoldSpeechExtra_ = 0.0f;
 
     if (isHistoryMode() || !nudgeText_.empty()) {
         return;
@@ -1084,6 +1252,9 @@ void AutoPlayController::evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard
     }
 
     activeRuleNoteText_ = std::move(candidate);
+    if (activeAutoHighlights_.empty()) {
+        appendReferencedZoneHighlights(board, activeRuleNoteText_, activeAutoHighlights_);
+    }
     const float baseHold = std::clamp(1.40f + 0.024f * static_cast<float>(activeRuleNoteText_.size()), 2.0f, 3.6f);
     float speedScale = 1.0f;
     if (speed_ == AutoPlaySpeed::Fast) {

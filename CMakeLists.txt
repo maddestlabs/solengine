@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(SOLENGINE_MIN_SIZE "Optimize pure-CPU/TUI targets for minimal binary size (/O1 /Os /GL /LTCG or -Os)" OFF)
+option(SOLENGINE_ENABLE_TTS "Bundle Kanti Tiny offline TTS (~254 KB) for opt-in Show Me hint narration" ON)
 
 if(MSVC)
     if(SOLENGINE_MIN_SIZE)
@@ -39,6 +40,11 @@ endif()
 # 1b. Bundled libxmp-lite 4.7.4 Tracker Music Player (.mod, .xm, .it, .s3m)
 add_subdirectory(third_party/libxmp-lite EXCLUDE_FROM_ALL)
 
+# 1c. Optional Bundled Kanti Tiny Offline TTS (Apache-2.0, ~254 KB, pure C99)
+if(SOLENGINE_ENABLE_TTS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kanti-tts/CMakeLists.txt")
+    add_subdirectory(third_party/kanti-tts EXCLUDE_FROM_ALL)
+endif()
+
 # Shared source lists (also included by web-webgl/CMakeLists.txt)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/solengine_sources.cmake")
 
@@ -63,6 +69,10 @@ target_include_directories(solengine_audio PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniaudio
 )
 target_link_libraries(solengine_audio PUBLIC solengine_game xmp_lite_static)
+if(SOLENGINE_ENABLE_TTS AND TARGET kanti_tts_static)
+    target_link_libraries(solengine_audio PRIVATE kanti_tts_static)
+    target_compile_definitions(solengine_audio PUBLIC SOLENGINE_ENABLE_TTS=1)
+endif()
 if(WIN32 AND NOT EMSCRIPTEN)
     target_link_libraries(solengine_audio PUBLIC ole32 winmm)
 elseif(APPLE AND NOT EMSCRIPTEN)

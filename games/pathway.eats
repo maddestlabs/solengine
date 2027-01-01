@@ -153,7 +153,7 @@ def pw_layout(bw, bh):
     total_w_u = max(path_w_u, 6.0 + 5.0 * hand_gap_r)
     total_h_u = path_h_u + hand_sep_u + 1.48
 
-    cw_t = min(132.0, min(avail_w / total_w_u, avail_h / total_h_u))
+    cw_t = min(320.0, min(avail_w / total_w_u, avail_h / total_h_u))
     set_card_size(cw_t)
     cw = get_card_width()
     ch = get_card_height()

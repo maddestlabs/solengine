@@ -126,7 +126,18 @@ public:
     [[nodiscard]] int pixelArtBakeWidth() const noexcept { return pixelBakeW_; }
     [[nodiscard]] int pixelArtBakeHeight() const noexcept { return pixelBakeH_; }
     void dealOrigin(float& outX, float& outY) const noexcept;
+    void stagedDealOrigin(float& outX, float& outY) const noexcept;
     void triggerDealAnimation() noexcept;
+    void stageDealEmpty() noexcept;
+    void releaseDealZones(
+        const std::vector<int>& zoneIndices,
+        float totalSpanSec,
+        bool roundRobin = false,
+        bool flipInFlight = true,
+        bool dismissRemainingDeck = false
+    ) noexcept;
+    void releaseAllHeldDealCards(bool instant = false) noexcept;
+    [[nodiscard]] bool hasHeldDealCards() const noexcept;
 
     enum class BoardSoundKind : uint8_t {
         MatchCollect = 0,
@@ -327,6 +338,7 @@ private:
     std::array<BoardSoundKind, 16> pendingBoardSounds_{};
     uint8_t pendingBoardSoundCount_{0};
     bool scatterDealActive_{false};
+    bool stagedDealActive_{false};
     float scatterDealSec_{0.0f};
     float scatterDropX_{0.0f};
     float scatterDropY_{0.0f};

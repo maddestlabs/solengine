@@ -1044,12 +1044,21 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
 }
 
 void SolitaireBoard::dealOrigin(float& outX, float& outY) const noexcept {
+    bool hasHiddenStock = false;
     for (const auto& p : piles_) {
-        if (p.type == PileType::Stock && p.x > -500.0f && p.y > -500.0f) {
-            outX = p.x;
-            outY = p.y;
-            return;
+        if (p.type == PileType::Stock) {
+            if (p.x > -500.0f && p.y > -500.0f) {
+                outX = p.x;
+                outY = p.y;
+                return;
+            }
+            hasHiddenStock = true;
         }
+    }
+    if (hasHiddenStock && viewportW_ > 1.0f) {
+        outX = std::max(28.0f, safeLeft_ + 28.0f);
+        outY = std::max(24.0f, safeTop_ + 24.0f);
+        return;
     }
     for (const auto& p : piles_) {
         if (p.x > -500.0f && p.y > -500.0f) {
@@ -1062,8 +1071,21 @@ void SolitaireBoard::dealOrigin(float& outX, float& outY) const noexcept {
     outY = safeTop_ + 16.0f;
 }
 
+void SolitaireBoard::stagedDealOrigin(float& outX, float& outY) const noexcept {
+    for (const auto& p : piles_) {
+        if (p.type == PileType::Stock && p.x > -500.0f && p.y > -500.0f) {
+            outX = p.x;
+            outY = p.y;
+            return;
+        }
+    }
+    outX = std::max(28.0f, safeLeft_ + 28.0f);
+    outY = std::max(24.0f, safeTop_ + 24.0f);
+}
+
 void SolitaireBoard::triggerDealAnimation() noexcept {
     scatterDealActive_ = false;
+    stagedDealActive_ = false;
     scatterDealSec_ = 0.0f;
     scatterImpactSoundFired_ = false;
 
@@ -1077,6 +1099,7 @@ void SolitaireBoard::triggerDealAnimation() noexcept {
         size_t dealtIdx = 0;
         for (auto& p : piles_) {
             for (auto& c : p.cards) {
+                c.heldForDeal = false;
                 c.x = scatterDropX_;
                 c.y = scatterDropY_;
                 c.elevation = 210.0f + static_cast<float>(dealtIdx) * 0.85f;
@@ -1110,6 +1133,7 @@ void SolitaireBoard::triggerDealAnimation() noexcept {
     size_t dealtIdx = 0;
     for (auto& p : piles_) {
         for (auto& c : p.cards) {
+            c.heldForDeal = false;
             c.x = originX;
             c.y = originY;
             c.elevation = 6.0f;
@@ -1123,6 +1147,160 @@ void SolitaireBoard::triggerDealAnimation() noexcept {
             }
         }
     }
+}
+
+void SolitaireBoard::stageDealEmpty() noexcept {
+    scatterDealActive_ = false;
+    stagedDealActive_ = true;
+    scatterDealSec_ = 0.0f;
+    scatterImpactSoundFired_ = false;
+
+    float originX = 0.0f;
+    float originY = 0.0f;
+    stagedDealOrigin(originX, originY);
+
+    size_t stackIdx = 0;
+    for (auto& p : piles_) {
+        for (auto& c : p.cards) {
+            const float d = std::min(12.0f, static_cast<float>(stackIdx) * 0.22f);
+            c.heldForDeal = true;
+            c.x = originX - d * 0.40f;
+            c.y = originY - d * 0.60f;
+            c.elevation = 0.0f;
+            c.angle = 0.0f;
+            // Face-up cards wait face-down in the staged deck so they flip open smoothly on deal
+            c.flipAngle = c.faceUp ? 3.1415926f : 0.0f;
+            c.animDelaySec = 0.0f;
+            c.dealSoundPending = false;
+            ++stackIdx;
+        }
+    }
+}
+
+void SolitaireBoard::releaseDealZones(
+    const std::vector<int>& zoneIndices,
+    float totalSpanSec,
+    bool roundRobin,
+    bool flipInFlight,
+    bool dismissRemainingDeck
+) noexcept {
+    struct CardRef {
+        size_t pileIdx;
+        size_t cardIdx;
+    };
+    std::vector<CardRef> toRelease;
+
+    // Filter to valid, unique zone indices in requested order
+    std::vector<size_t> validZones;
+    validZones.reserve(zoneIndices.size());
+    for (int zi : zoneIndices) {
+        if (zi < 0 || static_cast<size_t>(zi) >= piles_.size()) continue;
+        const size_t uz = static_cast<size_t>(zi);
+        if (std::find(validZones.begin(), validZones.end(), uz) == validZones.end()) {
+            validZones.push_back(uz);
+        }
+    }
+
+    if (roundRobin) {
+        size_t maxCards = 0;
+        for (size_t pz : validZones) {
+            maxCards = std::max(maxCards, piles_[pz].cards.size());
+        }
+        for (size_t ci = 0; ci < maxCards; ++ci) {
+            for (size_t pz : validZones) {
+                if (ci < piles_[pz].cards.size() && piles_[pz].cards[ci].heldForDeal) {
+                    toRelease.push_back({pz, ci});
+                }
+            }
+        }
+    } else {
+        for (size_t pz : validZones) {
+            const auto& cards = piles_[pz].cards;
+            for (size_t ci = 0; ci < cards.size(); ++ci) {
+                if (cards[ci].heldForDeal) {
+                    toRelease.push_back({pz, ci});
+                }
+            }
+        }
+    }
+
+    const float clampedSpan = std::max(0.15f, totalSpanSec);
+    const float stepSec = (toRelease.size() > 1)
+        ? std::max(0.025f, clampedSpan / static_cast<float>(toRelease.size()))
+        : 0.0f;
+    const bool thinSounds = (toRelease.size() > 24);
+
+    for (size_t k = 0; k < toRelease.size(); ++k) {
+        Card& c = piles_[toRelease[k].pileIdx].cards[toRelease[k].cardIdx];
+        c.heldForDeal = false;
+        c.animDelaySec = static_cast<float>(k) * stepSec;
+        c.dealSoundPending = thinSounds ? ((k % 2) == 0) : true;
+        if (!flipInFlight) {
+            c.flipAngle = 0.0f;
+        }
+    }
+
+    if (dismissRemainingDeck) {
+        const float dismissDelay = (!toRelease.empty())
+            ? (static_cast<float>(toRelease.size() - 1) * stepSec + 0.28f)
+            : 0.05f;
+        bool playedSlideSound = false;
+        for (auto& p : piles_) {
+            for (auto& c : p.cards) {
+                if (!c.heldForDeal) continue;
+                c.heldForDeal = false;
+                c.animDelaySec = dismissDelay;
+                c.flipAngle = 0.0f;
+                const bool movingFar = std::hypot(c.targetX - c.x, c.targetY - c.y) > 4.0f;
+                c.dealSoundPending = (movingFar && !playedSlideSound);
+                if (c.dealSoundPending) playedSlideSound = true;
+            }
+        }
+    }
+
+    stagedDealActive_ = hasHeldDealCards();
+}
+
+void SolitaireBoard::releaseAllHeldDealCards(bool instant) noexcept {
+    size_t count = 0;
+    for (const auto& p : piles_) {
+        for (const auto& c : p.cards) {
+            if (c.heldForDeal) ++count;
+        }
+    }
+    const float stepSec = (!instant && count > 1)
+        ? std::min(0.018f, 0.35f / static_cast<float>(count))
+        : 0.0f;
+    size_t k = 0;
+    for (auto& p : piles_) {
+        for (auto& c : p.cards) {
+            if (!c.heldForDeal) continue;
+            c.heldForDeal = false;
+            if (instant) {
+                c.x = c.targetX;
+                c.y = c.targetY;
+                c.angle = c.targetAngle;
+                c.elevation = c.targetElevation;
+                c.flipAngle = 0.0f;
+                c.animDelaySec = 0.0f;
+                c.dealSoundPending = false;
+            } else {
+                c.animDelaySec = static_cast<float>(k) * stepSec;
+                c.dealSoundPending = (k % 2 == 0) && (std::hypot(c.targetX - c.x, c.targetY - c.y) > 4.0f);
+                ++k;
+            }
+        }
+    }
+    stagedDealActive_ = false;
+}
+
+bool SolitaireBoard::hasHeldDealCards() const noexcept {
+    for (const auto& p : piles_) {
+        for (const auto& c : p.cards) {
+            if (c.heldForDeal) return true;
+        }
+    }
+    return false;
 }
 
 void SolitaireBoard::setSafeAreaInsets(float top, float right, float bottom, float left) noexcept {
@@ -1174,7 +1352,8 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
                 const float dy = c.y - c.targetY;
                 const float da = c.angle - c.targetAngle;
                 const float de = c.elevation - c.targetElevation;
-                const bool resting = (c.animDelaySec <= 0.0f) &&
+                const bool resting = (!c.heldForDeal) &&
+                                     (c.animDelaySec <= 0.0f) &&
                                      (dx * dx + dy * dy <= 0.25f) &&
                                      (std::abs(da) <= 0.003f) &&
                                      (std::abs(de) <= 0.15f) &&
@@ -2313,6 +2492,22 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
     }
 
     updateCardTargets();
+    if (stagedDealActive_) {
+        float ox = 0.0f;
+        float oy = 0.0f;
+        stagedDealOrigin(ox, oy);
+        size_t stackIdx = 0;
+        for (auto& p : piles_) {
+            for (auto& c : p.cards) {
+                if (c.heldForDeal) {
+                    const float d = std::min(12.0f, static_cast<float>(stackIdx) * 0.22f);
+                    c.x = ox - d * 0.40f;
+                    c.y = oy - d * 0.60f;
+                    ++stackIdx;
+                }
+            }
+        }
+    }
 }
 
 void SolitaireBoard::setCardDeviation(float dev) noexcept {
@@ -2705,9 +2900,17 @@ void SolitaireBoard::updateAnimations(float dt) {
                 continue;
             }
 
+            if (c.heldForDeal) {
+                continue;
+            }
+
             if (c.animDelaySec > 0.0f) {
                 c.animDelaySec -= clampedDt;
-                if (c.animDelaySec > 0.0f) {
+                if (c.heldForDeal) {
+                continue;
+            }
+
+            if (c.animDelaySec > 0.0f) {
                     continue;
                 }
                 c.animDelaySec = 0.0f;

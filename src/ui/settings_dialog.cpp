@@ -3477,6 +3477,56 @@ void SettingsDialog::render(
         drawMusicCtrlBtn(musicTracksBtnX_, musicTracksBtnY_, musicTracksBtnW_, musicTracksBtnH_, tracksBtnLbl, selCount > 0);
         curY += ctrlH + 8.0f;
 
+#ifdef SOLENGINE_ENABLE_TTS
+        curY += 6.0f;
+        vector_icon::drawVoiceReadIcon(
+            r,
+            rowX + 6.5f,
+            curY + 5.0f,
+            6.2f,
+            pal.accentR, pal.accentG, pal.accentB,
+            std::min(1.0f, pal.accentR * 1.20f + 0.10f),
+            std::min(1.0f, pal.accentG * 1.20f + 0.10f),
+            std::min(1.0f, pal.accentB * 1.20f + 0.10f),
+            0.94f,
+            false
+        );
+        eatsbits::ui::glyph::drawVectorText(
+            r, tr("settings.audio.voice_narration", "VOICE NARRATION (SHOW ME)"),
+            rowX + 18.0f, curY, 10.0f, pal.accentR, pal.accentG, pal.accentB, 0.92f);
+        curY += 18.0f;
+
+        voiceHintsBtnX_ = rowX;
+        voiceHintsBtnY_ = curY;
+        voiceHintsBtnW_ = rowW;
+        voiceHintsBtnH_ = ctrlH;
+        const std::string voiceLbl = tempSettings_.voiceHintsEnabled
+            ? std::string(tr("settings.audio.voice_hints_on", "SHOW ME VOICE HINTS: ON (OFFLINE ENGLISH)"))
+            : std::string(tr("settings.audio.voice_hints_off", "SHOW ME VOICE HINTS: OFF"));
+        drawMusicCtrlBtn(voiceHintsBtnX_, voiceHintsBtnY_, voiceHintsBtnW_, voiceHintsBtnH_, voiceLbl, tempSettings_.voiceHintsEnabled);
+        {
+            const bool active = tempSettings_.voiceHintsEnabled;
+            const float ir = 6.2f;
+            const float icx = voiceHintsBtnX_ + 16.0f;
+            const float icy = voiceHintsBtnY_ + voiceHintsBtnH_ * 0.5f;
+            const float br = active ? pal.accentR : 0.72f;
+            const float bg = active ? pal.accentG : 0.69f;
+            const float bb = active ? pal.accentB : 0.63f;
+            vector_icon::drawVoiceReadIcon(
+                r, icx, icy, ir, br, bg, bb,
+                std::min(1.0f, br * 1.22f + 0.10f),
+                std::min(1.0f, bg * 1.22f + 0.10f),
+                std::min(1.0f, bb * 1.22f + 0.10f),
+                active ? 0.98f : 0.72f,
+                false
+            );
+        }
+        curY += ctrlH + 8.0f;
+#else
+        voiceHintsBtnW_ = 0.0f;
+        voiceHintsBtnH_ = 0.0f;
+#endif
+
         const float totalContentH = (curY - (startCurY - contentScroller_.offset())) + 16.0f;
         contentScroller_.setBounds(totalContentH, contentH);
         if (contentScroller_.maxOffset() > 1.0f) {
@@ -6176,6 +6226,19 @@ bool SettingsDialog::handleMouseButton(
                 foley.triggerSound(FoleySound::WoodClick, 0.65f);
                 return true;
             }
+
+#ifdef SOLENGINE_ENABLE_TTS
+            if (voiceHintsBtnW_ > 1.0f &&
+                mouseX >= voiceHintsBtnX_ && mouseX <= voiceHintsBtnX_ + voiceHintsBtnW_ &&
+                mouseY >= voiceHintsBtnY_ && mouseY <= voiceHintsBtnY_ + voiceHintsBtnH_) {
+                tempSettings_.voiceHintsEnabled = !tempSettings_.voiceHintsEnabled;
+                if (!tempSettings_.voiceHintsEnabled) {
+                    foley.stopVoiceWav();
+                }
+                foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                return true;
+            }
+#endif
 
             if (contentScroller_.maxOffset() > 1.0f) {
                 contentScroller_.beginDrag(mouseX, mouseY);

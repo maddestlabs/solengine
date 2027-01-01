@@ -13,6 +13,7 @@ SolEngine incorporates or builds upon the following open-source libraries, toolc
 | **Emscripten / emdawnwebgpu** | WebAssembly toolchain & Dawn WebGPU port for Web builds | MIT / NCSA & BSD-3-Clause | https://emscripten.org/ |
 | **miniaudio (v0.11.25)** | Cross-platform audio playback & device I/O | Public Domain / MIT-0 | https://miniaud.io/ |
 | **libxmp-lite (4.7.4)** | Tracker music playback (`.mod`, `.xm`, `.it`, `.s3m`) | MIT | https://github.com/libxmp/libxmp |
+| **Kanti TTS (Kanti Tiny 1.0.4)** | Offline C99 text-to-speech (~254 KB) for opt-in Show Me & Help narration | Apache-2.0 (+ CMUdict BSD-2-Clause) | https://github.com/kantiai/kanti-tts |
 | **stb_image (v2.10)** | Image decoding (PNG/JPG/BMP/TGA) & zlib/deflate inflate | Public Domain / MIT | https://github.com/nothings/stb |
 | **Terminus Font (4.49.3)** | Pre-baked 4-bit AA monospace UI font atlases (8×18 & 6×12) | SIL OFL 1.1 | https://terminus-font.sourceforge.net/ |
 | **Public Domain Complete Playing Card Deck (SVG)** | Revamped baseline vector playing card deck powering core card art & Gemini deck generation | Public Domain | https://commons.wikimedia.org/wiki/File:Public_domain_complete_playing_card_deck.svg |
@@ -315,4 +316,26 @@ Ranger_Song.s3m    — Copyright (C) 1996 Carl Larsson (aka Nightbeat)
 Subsequential.mod  — Copyright (C) 1997 Carl Larsson (aka Nightbeat)
 
 Distributed under the GNU GPL by permission of the author.
+```
+
+---
+
+## 10. Kanti TTS (Kanti Tiny 1.0.4)
+
+- **Website:** https://kantiai.com
+- **Repository:** https://github.com/kantiai/kanti-tts
+- **Bundled at:** `third_party/kanti-tts/` (with `LICENSE`, `NOTICE`, and `CMUDICT-LICENSE`)
+- **License:** Apache License, Version 2.0 (with CMU Pronouncing Dictionary lexicon under BSD-2-Clause)
+
+```text
+Kanti Tiny
+Copyright 2026 Kanti AI (https://kantiai.com)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+The pronunciation dictionary in engine/g2p_words_data.h is derived from the
+CMU Pronouncing Dictionary, Copyright (C) 1993-2015 Carnegie Mellon University
+(see third_party/kanti-tts/CMUDICT-LICENSE).
 ```

@@ -207,6 +207,7 @@ struct AppSettings {
     float musicVolume{0.45f};
     std::vector<std::string> musicPlaylist;
     MusicPlayMode musicPlayMode{MusicPlayMode::LoopPlaylist};
+    bool voiceHintsEnabled{false}; // Opt-in offline Kanti TTS narration for Show Me walkthrough hints (English)
     std::unordered_map<std::string, std::unordered_map<std::string, float>> ambienceLayerLevels;
     std::unordered_map<std::string, SoundOverride> soundOverrides;
     bool randomizeOnNewDeal{true};

@@ -36,6 +36,8 @@ struct VerifyReport {
     size_t totalMoves{0};
     size_t executedMoves{0};
     std::string errorDetail;
+    std::vector<std::string> initialPiles;
+    std::vector<std::string> moveLog;
 
     [[nodiscard]] bool passed() const noexcept {
         return solved && replayOk && victoryOk;
@@ -68,7 +70,8 @@ VerifyReport verifyGameSeed(
     const SolitaireGameDef& def,
     uint32_t seed,
     uint32_t maxStates = 0,
-    float timeoutMs = 2500.0f
+    float timeoutMs = 2500.0f,
+    bool captureMoves = false
 ) {
     VerifyReport rep{};
     rep.seed = seed;
@@ -76,6 +79,31 @@ VerifyReport verifyGameSeed(
 
     SolitaireBoard board;
     board.newDeal(seed, def);
+
+    auto fmtCard = [](const Card& c) -> std::string {
+        if (c.hasTag("joker")) return "JOKER";
+        static const char* kRanks[] = {"?", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
+        static const char* kSuits[] = {"S", "H", "D", "C"};
+        int r = static_cast<int>(c.rank);
+        int s = static_cast<int>(c.suit);
+        std::string out = (r >= 1 && r <= 13 ? kRanks[r] : "?");
+        out += (s >= 0 && s <= 3 ? kSuits[s] : "?");
+        if (!c.faceUp) out = "(" + out + ")";
+        return out;
+    };
+    if (captureMoves) {
+        const auto& piles = board.piles();
+        for (size_t pi = 0; pi < piles.size(); ++pi) {
+            if (piles[pi].cards.empty()) continue;
+            std::ostringstream oss;
+            oss << "Z" << pi << ": ";
+            for (size_t ci = 0; ci < piles[pi].cards.size(); ++ci) {
+                if (ci > 0) oss << " ";
+                oss << fmtCard(piles[pi].cards[ci]);
+            }
+            rep.initialPiles.push_back(oss.str());
+        }
+    }
 
     std::string orderErr;
     if (!checkTableauFaceUpOrder(board, orderErr)) {
@@ -105,6 +133,23 @@ VerifyReport verifyGameSeed(
     // Step-by-step replay mirroring AutoPlayController::stepForward()
     for (size_t i = 0; i < res.moves.size(); ++i) {
         const auto& m = res.moves[i];
+        if (captureMoves) {
+            std::string desc;
+            const char* actName = (m.action == SolverMove::Action::DrawStock) ? "draw"
+                : (m.action == SolverMove::Action::PairPyramid) ? "pair"
+                : (m.action == SolverMove::Action::ClickCard) ? "click" : "move";
+            std::ostringstream oss;
+            oss << "#" << (i + 1) << " [" << actName << " Z" << static_cast<int>(m.fromPile)
+                << "[" << static_cast<int>(m.cardIndex) << "]->Z" << static_cast<int>(m.toPile) << "]";
+            if (m.fromPile < board.piles().size() && m.cardIndex < board.piles()[m.fromPile].cards.size()) {
+                oss << " " << fmtCard(board.piles()[m.fromPile].cards[m.cardIndex]);
+            }
+            if (m.toPile < board.piles().size() && !board.piles()[m.toPile].cards.empty()) {
+                oss << " -> " << fmtCard(board.piles()[m.toPile].cards.back());
+            }
+            if (!m.notation.empty()) oss << " (" << m.notation << ")";
+            rep.moveLog.push_back(oss.str());
+        }
         bool ok = false;
         if (m.action == SolverMove::Action::DrawStock) {
             ok = board.drawFromStock();
@@ -439,7 +484,8 @@ int cmdCheck(
     const std::string& gameId,
     uint32_t seed,
     uint32_t maxStates,
-    float timeoutMs
+    float timeoutMs,
+    bool dumpMoves = false
 ) {
     auto defs = loadAllEatsGames(gamesDir);
     const SolitaireGameDef* target = nullptr;
@@ -454,7 +500,7 @@ int cmdCheck(
         return 1;
     }
 
-    VerifyReport r = verifyGameSeed(*target, seed, maxStates, timeoutMs);
+    VerifyReport r = verifyGameSeed(*target, seed, maxStates, timeoutMs, dumpMoves);
     std::cout << "Game:    " << target->name << " (" << target->id << ")\n"
               << "Seed:    " << seed << "\n"
               << "Solved:  " << (r.solved ? "yes" : "no") << "\n"
@@ -463,6 +509,13 @@ int cmdCheck(
               << "Moves:   " << r.executedMoves << "/" << r.totalMoves << "\n"
               << "States:  " << r.statesExplored << " (" << std::fixed << std::setprecision(1)
               << r.solveTimeMs << " ms)\n";
+    if (dumpMoves) {
+        std::cout << "\n--- Initial Deal ---\n";
+        for (const auto& line : r.initialPiles) std::cout << "  " << line << "\n";
+        std::cout << "\n--- Solution Moves ---\n";
+        for (const auto& line : r.moveLog) std::cout << "  " << line << "\n";
+        std::cout << "\n";
+    }
     if (!r.passed()) {
         std::cout << "Detail:  " << r.errorDetail << "\n";
         return 2;
@@ -634,6 +687,7 @@ int main(int argc, char** argv) {
     bool writeFiles = false;
     bool keepExisting = true;
     bool allGames = false;
+    bool dumpMoves = false;
 
     std::vector<std::string> pos;
     for (int i = 2; i < argc; ++i) {
@@ -656,6 +710,8 @@ int main(int argc, char** argv) {
             keepExisting = false;
         } else if (a == "--all") {
             allGames = true;
+        } else if (a == "--moves") {
+            dumpMoves = true;
         } else if (a == "--help" || a == "-h") {
             printUsage();
             return 0;
@@ -673,7 +729,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         uint32_t seed = static_cast<uint32_t>(std::stoul(pos[1]));
-        return cmdCheck(gamesDir, pos[0], seed, maxStates, timeoutMs);
+        return cmdCheck(gamesDir, pos[0], seed, maxStates, timeoutMs, dumpMoves);
     }
     if (sub == "find") {
         if (!allGames && pos.empty()) {

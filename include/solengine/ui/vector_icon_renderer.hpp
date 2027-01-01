@@ -130,6 +130,15 @@ void drawShowMeIcon(
     bool drawShadow = false
 );
 
+void drawVoiceReadIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    float cx, float cy, float radius,
+    float baseR, float baseG, float baseB,
+    float hiR, float hiG, float hiB,
+    float alpha = 1.0f,
+    bool drawShadow = false
+);
+
 void drawBellIcon(
     eatsbits::ui::BatchRenderer2D& r,
     float cx, float cy, float radius,
@@ -241,6 +250,16 @@ struct RuleBadgeHit {
     std::string tooltip;
 };
 
+enum RuleBadgeMask : uint32_t {
+    RuleBadge_None         = 0u,
+    RuleBadge_Decks        = 1u << 0,
+    RuleBadge_TableauBuild = 1u << 1,
+    RuleBadge_EmptyTableau = 1u << 2,
+    RuleBadge_Stock        = 1u << 3,
+    RuleBadge_Foundation   = 1u << 4,
+    RuleBadge_All          = 0x1Fu
+};
+
 // Compact visual pictogram strip summarizing a game's core rules across language bounds.
 // Optionally populates outHits with each badge's bounding box and tooltip text.
 // Returns the vertical height consumed (typically 22-24px).
@@ -252,7 +271,8 @@ float drawGameRuleStrip(
     float trimR, float trimG, float trimB,
     float alpha = 1.0f,
     std::vector<RuleBadgeHit>* outHits = nullptr,
-    bool includeDecks = true
+    bool includeDecks = true,
+    uint32_t badgeMask = RuleBadge_All
 );
 
 // Computes bounding boxes and tooltip strings for drawGameRuleStrip without issuing draw calls.
@@ -260,7 +280,8 @@ float computeGameRuleStripHits(
     const SolitaireGameDef& def,
     float x, float y, float maxW,
     std::vector<RuleBadgeHit>& outHits,
-    bool includeDecks = true
+    bool includeDecks = true,
+    uint32_t badgeMask = RuleBadge_All
 );
 
 // Semantic color palette for external links (links leaving the app to a web browser)

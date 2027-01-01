@@ -209,6 +209,7 @@ SolEngine keeps its dependency footprint intentionally minimal and builds on the
 - **[Emscripten](https://emscripten.org/)** & **[emdawnwebgpu (Dawn)](https://dawn.googlesource.com/dawn)** — WebAssembly toolchain and WebGPU port for browser builds *(MIT / NCSA & BSD-3-Clause)*
 - **[miniaudio](https://miniaud.io/)** ([GitHub](https://github.com/mackron/miniaudio)) — Cross-platform audio playback & device I/O *(Public Domain / MIT-0)*
 - **[libxmp-lite](https://xmp.sourceforge.net/)** ([GitHub](https://github.com/libxmp/libxmp)) — Tracker music playback (`.mod`, `.xm`, `.it`, `.s3m`) *(MIT)*
+- **[Kanti TTS (Kanti Tiny)](https://github.com/kantiai/kanti-tts)** — Ultra-compact (~254 KB) offline C99 text-to-speech engine for opt-in Show Me walkthrough & Help Drawer voice narration *(Apache-2.0; CMUdict lexicon BSD-2-Clause)*
 - **[stb_image](https://github.com/nothings/stb)** — Image decoding and zlib/deflate decompression *(Public Domain / MIT)*
 - **[Terminus Font](https://terminus-font.sourceforge.net/)** ([Terminus TTF](https://files.ax86.net/terminus-ttf/)) — Embedded pre-baked monospace UI bitmap font atlases *(SIL OFL 1.1)*
 - **[Public Domain Complete Playing Card Deck (SVG)](https://commons.wikimedia.org/wiki/File:Public_domain_complete_playing_card_deck.svg)** — Revamped baseline vector playing card deck powering SolEngine's core card artwork *(Public Domain)*

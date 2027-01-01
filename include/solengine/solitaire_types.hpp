@@ -260,6 +260,7 @@ struct Card {
     float targetAngle{0.0f};     // Target resting angle in radians
     float animDelaySec{0.0f};    // Staggered launch delay (e.g. Spider run-to-foundation cascade)
     bool dealSoundPending{false}; // Trigger FoleySound::Deal when animDelaySec reaches 0
+    bool heldForDeal{false};      // Staged in deck waiting for releaseDealZones() (walkthrough/tutorial setup)
     float rainExposureSec{12.0f}; // Seconds exposed to rain since last flip (0 = freshly flipped dry face)
     bool rainLastFaceUp{false};   // Tracks faceUp transitions so any flip starts dry
     bool rainFaceInitialized{false};

@@ -46,6 +46,7 @@ set(SOLENGINE_GAME_SOURCES
 set(SOLENGINE_AUDIO_SOURCES
     ${SOLENGINE_SRC_ROOT}/src/audio/audio_foley.cpp
     ${SOLENGINE_SRC_ROOT}/src/audio/sound_registry.cpp
+    ${SOLENGINE_SRC_ROOT}/src/audio/tts_narrator.cpp
 )
 
 set(SOLENGINE_CORE_SOURCES

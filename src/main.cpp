@@ -31,6 +31,7 @@ int main(int argc, char** argv) {
     solengine::I18n::instance().initialize(loadedSettings.language, "locales");
 
     uint32_t seed = loadedSettings.lastSeed;
+    bool seedExplicitlySet = false;
     uint32_t width = 1280u;
     uint32_t height = 720u;
     std::string outputPngPath;
@@ -88,6 +89,7 @@ int main(int argc, char** argv) {
             }
         } else if (arg == "--seed" && i + 1 < argc) {
             seed = static_cast<uint32_t>(std::stoul(argv[++i]));
+            seedExplicitlySet = true;
             directorOpts.skipSessionRestore = true;
         } else if (arg == "--width" && i + 1 < argc) {
             width = static_cast<uint32_t>(std::stoul(argv[++i]));
@@ -241,7 +243,7 @@ int main(int argc, char** argv) {
             gdef = &loadedDef;
         }
         if (gdef) {
-            uint32_t effectiveSeed = (seed == loadedSettings.lastSeed && gdef->demoSeed > 0) ? gdef->demoSeed : seed;
+            uint32_t effectiveSeed = (!seedExplicitlySet && gdef->demoSeed > 0) ? gdef->demoSeed : seed;
             board->newDeal(effectiveSeed, *gdef);
         } else {
             std::cerr << "[SolEngine] Warning: Game '" << gameSlug << "' not found, using default variant.\n";

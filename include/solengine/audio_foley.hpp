@@ -482,9 +482,11 @@ public:
     void triggerSfxrParams(const eatsfxr::Params& params, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f);
     void mixSamples(float* outInterleavedStereo, uint32_t frameCount, uint32_t sampleRate = 48000) noexcept;
 
-    // External narration / voice-over WAV playback (mixed cleanly on the audio thread)
+    // External narration / voice-over WAV & PCM playback (mixed cleanly on the audio thread)
     bool playVoiceWav(const std::string& wavPath, float gain = 1.0f);
+    bool playVoicePcm(std::vector<float> stereoInterleaved48k, float gain = 1.0f);
     void stopVoiceWav();
+    [[nodiscard]] bool isVoicePlaying() const noexcept { return voiceWavActive_.load(std::memory_order_acquire); }
 
     // Eatscript (.eats) sound pack configuration API
     bool loadFromEatsFile(const std::string& filePath);
@@ -1323,7 +1325,9 @@ private:
     std::vector<float> voiceWavStereo_;
     size_t voiceWavCursor_{0};
     float voiceWavGain_{1.0f};
+    float voiceDuckEnv_{0.0f};
     bool voiceWavPlaying_{false};
+    std::atomic<bool> voiceWavActive_{false};
 
     // EatSfxr synth voice pool + lock-free command queue + named game preset bank (shares Foley pan/reverb/ambience bus)
     static constexpr size_t kMaxSfxrVoices = 12;

@@ -1,4 +1,5 @@
 #include "solengine/table_renderer.hpp"
+#include "solengine/tts_narrator.hpp"
 #include "solengine/i18n.hpp"
 #include "solengine/move_command_parser.hpp"
 #include "solengine/deterministic_rng.hpp"
@@ -2612,28 +2613,47 @@ void drawReplayCommentaryCaption(
     }
     if (lines.empty()) return;
 
-    // Detect if this caption explains a rule that benefits from a Help-Sidebar-style visual cue
+    // Detect which specific Help-Sidebar-style visual rule badge(s) are relevant to this hint
     const auto& captionDef = board.activeGameDef();
-    const bool showRuleCue = !hasNudge && (
-        formattedCaption.find("Tableau:") != std::string::npos ||
-        formattedCaption.find("Empty tableau:") != std::string::npos ||
-        formattedCaption.find("Foundation:") != std::string::npos ||
-        formattedCaption.find("Stock:") != std::string::npos ||
-        formattedCaption.find("Goal:") != std::string::npos
-    );
+    uint32_t ruleCueMask = vector_icon::RuleBadge_None;
+    if (!hasNudge) {
+        std::string lc;
+        lc.reserve(formattedCaption.size());
+        for (unsigned char c : formattedCaption) lc.push_back(static_cast<char>(std::tolower(c)));
+
+        if (lc.find("foundation") != std::string::npos || lc.find("a>k") != std::string::npos ||
+            lc.find("k<>a") != std::string::npos || lc.find("wrap") != std::string::npos) {
+            ruleCueMask |= vector_icon::RuleBadge_Foundation;
+        }
+        if (lc.find("empty tableau") != std::string::npos || lc.find("empty column") != std::string::npos ||
+            lc.find("empty cascade") != std::string::npos) {
+            ruleCueMask |= vector_icon::RuleBadge_EmptyTableau;
+        } else if (lc.find("tableau") != std::string::npos || lc.find("alternating") != std::string::npos ||
+                   lc.find("same suit") != std::string::npos || lc.find("build down") != std::string::npos) {
+            ruleCueMask |= vector_icon::RuleBadge_TableauBuild;
+        }
+        if (lc.find("stock") != std::string::npos || lc.find("recycle") != std::string::npos ||
+            lc.find("redeal") != std::string::npos || lc.find("waste") != std::string::npos) {
+            ruleCueMask |= vector_icon::RuleBadge_Stock;
+        }
+        if (ruleCueMask == vector_icon::RuleBadge_None && lc.find("goal:") != std::string::npos) {
+            if (captionDef.foundations > 0 || captionDef.wrapRanks) {
+                ruleCueMask |= vector_icon::RuleBadge_Foundation;
+            }
+        }
+    }
+    const bool showRuleCue = (ruleCueMask != vector_icon::RuleBadge_None);
 
     float widestLine = 0.0f;
     for (const auto& l : lines) {
         widestLine = std::max(widestLine, measureRichCaptionWidth(fontSize, l));
     }
 
-    // Measure the single-row width of the rule icon strip so the hint card expands to keep
-    // all pills on one clean row whenever possible, and measure the actual rendered strip height
-    // at the final inner width so icons can never wrap onto or overlap the caption text below.
+    // Measure the single-row width of the context-relevant rule icon strip
     float ruleCueSingleRowW = 0.0f;
     std::vector<vector_icon::RuleBadgeHit> ruleCueHits;
     if (showRuleCue) {
-        vector_icon::computeGameRuleStripHits(captionDef, 0.0f, 0.0f, 1e6f, ruleCueHits, false);
+        vector_icon::computeGameRuleStripHits(captionDef, 0.0f, 0.0f, 1e6f, ruleCueHits, false, ruleCueMask);
         for (const auto& hit : ruleCueHits) {
             ruleCueSingleRowW = std::max(ruleCueSingleRowW, hit.x + hit.w);
         }
@@ -2645,7 +2665,7 @@ void drawReplayCommentaryCaption(
     float cueStripH = 0.0f;
     if (showRuleCue) {
         const float innerCueW = std::max(80.0f, boxW - padX * 2.0f);
-        const float measuredStripH = vector_icon::computeGameRuleStripHits(captionDef, 0.0f, 0.0f, innerCueW, ruleCueHits, false);
+        const float measuredStripH = vector_icon::computeGameRuleStripHits(captionDef, 0.0f, 0.0f, innerCueW, ruleCueHits, false, ruleCueMask);
         if (measuredStripH > 0.0f) {
             cueStripH = measuredStripH + 6.0f * s;
         }
@@ -2819,16 +2839,17 @@ void drawReplayCommentaryCaption(
                    0.92f * animAlpha);
     r.drawLine(fx0, fy1, fx1, fy0, borderR, borderG, borderB, 0.42f * animAlpha, std::max(1.0f, 1.0f * s));
 
-    // Optional Help-Sidebar-style visual rule cues tucked neatly above the caption text
+    // Optional context-relevant visual rule cue tucked neatly above the caption text
     const float bodyTop = boxY + stripH + padTop;
-    if (showRuleCue) {
+    if (showRuleCue && cueStripH > 0.0f) {
         vector_icon::drawGameRuleStrip(
             r, captionDef, boxX + padX, bodyTop, std::max(80.0f, boxW - padX * 2.0f),
             pal.accentR, pal.accentG, pal.accentB,
             pal.trimR, pal.trimG, pal.trimB,
             0.92f * animAlpha,
             nullptr,
-            false
+            false,
+            ruleCueMask
         );
     }
 
@@ -3331,14 +3352,19 @@ void drawMiniCardStack(eatsbits::ui::BatchRenderer2D& r, const std::vector<std::
         if (code.size() < 2) continue;
         char suitCh = static_cast<char>(std::toupper(static_cast<unsigned char>(code.back())));
         std::string rankStr = code.substr(0, code.size() - 1);
-        const bool isRed = (suitCh == 'H' || suitCh == 'D');
-        const char* suitSym = (suitCh == 'H') ? "H" : (suitCh == 'D') ? "D" : (suitCh == 'C') ? "C" : "S";
+        Suit suit = Suit::Spades;
+        if (suitCh == 'H') suit = Suit::Hearts;
+        else if (suitCh == 'D') suit = Suit::Diamonds;
+        else if (suitCh == 'C') suit = Suit::Clubs;
+        const bool isRed = (suit == Suit::Hearts || suit == Suit::Diamonds);
+        const float cr = isRed ? 0.78f : 0.14f;
+        const float cg = isRed ? 0.12f : 0.14f;
+        const float cb = isRed ? 0.14f : 0.16f;
         const float cy = y + static_cast<float>(i) * 14.0f;
         r.drawRoundedRect(x, cy, 34.0f, 16.0f, 3.0f, 0.96f, 0.94f, 0.88f, 1.0f, 2);
         r.drawRoundedRectOutline(x, cy, 34.0f, 16.0f, 3.0f, 0.30f, 0.25f, 0.20f, 0.90f, 1.0f, 2);
-        std::string label = rankStr + suitSym;
-        eatsbits::ui::glyph::drawVectorText(r, label.c_str(), x + 4.0f, cy + 3.0f, 9.5f,
-                                            isRed ? 0.78f : 0.14f, isRed ? 0.12f : 0.14f, isRed ? 0.14f : 0.16f, 1.0f);
+        eatsbits::ui::glyph::drawVectorText(r, rankStr.c_str(), x + 4.0f, cy + 3.0f, 9.5f, cr, cg, cb, 1.0f);
+        drawSuitPip(r, suit, x + 25.0f, cy + 8.0f, 4.1f, 4.1f, cr, cg, cb, 1.0f);
     }
 }
 
@@ -3486,6 +3512,8 @@ std::vector<std::string> wrapHelpText(const std::string& text, float maxWidthPx,
 struct HelpZoneHit {
     uint8_t zoneIndex{0};
     float x{0.0f}, y{0.0f}, w{0.0f}, h{0.0f};
+    float readX{0.0f}, readY{0.0f}, readW{0.0f}, readH{0.0f};
+    std::string readText;
 };
 
 struct HelpRelatedHit {
@@ -3576,9 +3604,31 @@ HelpSidebarLayout buildHelpSidebarLayout(
 
     // 3. Zones
     const auto zones = resolveHelpZones(board);
+    const bool showReadButtons = TtsNarrator::isAvailable() && I18n::instance().isEnglish();
     for (const auto& zd : zones) {
         const float zRowH = std::max(20.0f, titleSize + 8.0f);
-        out.zoneHits.push_back({zd.zoneIndex, lx - 4.0f, cy - 2.0f, out.sb.w - 20.0f, zRowH});
+        HelpZoneHit zh{};
+        zh.zoneIndex = zd.zoneIndex;
+        zh.x = lx - 4.0f;
+        zh.y = cy - 2.0f;
+        zh.w = out.sb.w - 20.0f;
+        zh.h = zRowH;
+        const auto& bullets = !zd.bullets.empty() ? zd.bullets : std::vector<std::string>{zd.description};
+        if (showReadButtons) {
+            zh.readW = 22.0f;
+            zh.readH = std::max(16.0f, zRowH - 4.0f);
+            zh.readX = zh.x + zh.w - zh.readW - 2.0f;
+            zh.readY = zh.y + (zRowH - zh.readH) * 0.5f;
+            zh.readText = zd.title;
+            if (!bullets.empty()) {
+                zh.readText += ". ";
+                for (size_t bi = 0; bi < bullets.size(); ++bi) {
+                    if (bi > 0) zh.readText += " ";
+                    zh.readText += bullets[bi];
+                }
+            }
+        }
+        out.zoneHits.push_back(std::move(zh));
         cy += zRowH;
 
         float miniBottom = cy;
@@ -3587,7 +3637,6 @@ HelpSidebarLayout buildHelpSidebarLayout(
             textW = std::max(80.0f, maxTextW - 48.0f);
             miniBottom = cy + static_cast<float>(std::min<size_t>(zd.previewCards.size(), 3)) * 14.0f + 4.0f;
         }
-        const auto& bullets = !zd.bullets.empty() ? zd.bullets : std::vector<std::string>{zd.description};
         for (const auto& bText : bullets) {
             auto bLines = wrapHelpText(bText, textW, bodySize);
             cy += static_cast<float>(std::max<size_t>(1, bLines.size())) * lineH;
@@ -3889,6 +3938,42 @@ void drawHelpSidebar(
                                isHi ? 1.0f : pal.accentR, isHi ? 0.96f : pal.accentG, isHi ? 0.72f : pal.accentB);
             eatsbits::ui::glyph::drawVectorText(r, zd.title.c_str(), lx + 16.0f, cy + 1.5f, titleSize,
                                                 isHi ? 1.0f : pal.accentR, isHi ? 0.96f : pal.accentG, isHi ? 0.72f : pal.accentB, 1.0f);
+            if (i < hl.zoneHits.size() && hl.zoneHits[i].readW > 1.0f) {
+                const auto& zh = hl.zoneHits[i];
+                const bool readHov = inSidebarView &&
+                    mouseX >= zh.readX && mouseX <= zh.readX + zh.readW &&
+                    mouseY >= zh.readY && mouseY <= zh.readY + zh.readH;
+                r.drawRoundedRect(zh.readX, zh.readY, zh.readW, zh.readH, 3.5f,
+                                  pal.woodR0 + (readHov ? 0.16f : 0.08f),
+                                  pal.woodG0 + (readHov ? 0.13f : 0.07f),
+                                  pal.woodB0 + (readHov ? 0.09f : 0.05f), 0.94f, 2);
+                r.drawRoundedRectOutline(zh.readX, zh.readY, zh.readW, zh.readH, 3.5f,
+                                         readHov ? pal.accentR : pal.trimR,
+                                         readHov ? pal.accentG : pal.trimG,
+                                         readHov ? pal.accentB : pal.trimB,
+                                         readHov ? 0.98f : 0.60f, readHov ? 1.2f : 0.9f, 2);
+                const float ir = std::min(zh.readW, zh.readH) * 0.34f;
+                const float baseR = readHov ? pal.accentR : 0.88f;
+                const float baseG = readHov ? pal.accentG : 0.84f;
+                const float baseB = readHov ? pal.accentB : 0.76f;
+                vector_icon::drawVoiceReadIcon(
+                    r,
+                    zh.readX + zh.readW * 0.5f,
+                    zh.readY + zh.readH * 0.5f,
+                    ir,
+                    baseR, baseG, baseB,
+                    std::min(1.0f, baseR * 1.20f + 0.10f),
+                    std::min(1.0f, baseG * 1.20f + 0.10f),
+                    std::min(1.0f, baseB * 1.20f + 0.10f),
+                    0.98f,
+                    false
+                );
+                if (readHov) {
+                    hoveredRuleTooltip = std::string(tr("help.read_section", "Read section aloud"));
+                    hoveredRuleTipX = zh.readX + zh.readW * 0.5f;
+                    hoveredRuleTipY = zh.readY;
+                }
+            }
             cy += zRowH;
 
             float textX = lx + 10.0f;
@@ -4199,6 +4284,7 @@ void computeZoneHighlightBounds(const SolitaireBoard& board, int zoneIdx,
         maxX = std::max(maxX, p.x + cw);
         maxY = std::max(maxY, p.y + ch);
         for (const auto& c : p.cards) {
+            if (c.heldForDeal || c.animDelaySec > 0.0f) continue;
             minX = std::min(minX, c.x);
             minY = std::min(minY, c.y);
             maxX = std::max(maxX, c.x + cw);
@@ -5313,6 +5399,7 @@ void evaluateVictoryStage(
 
 struct DirectorTimelineOptions {
     bool skipTitleCard{false};
+    bool stagedDeal{false};
     bool hasPanZoom{false};
     bool panZoom{true};
     bool hasHints{false};
@@ -5561,6 +5648,8 @@ bool loadDirectorTimeline(const std::string& path, std::vector<DirectorBeat>& ou
                 };
                 if (optStr == "no_title_card") {
                     outOpts->skipTitleCard = true;
+                } else if (optStr == "staged_deal") {
+                    outOpts->stagedDeal = true;
                 } else {
                     const size_t eq = optStr.find('=');
                     if (eq != std::string::npos) {
@@ -5568,6 +5657,8 @@ bool loadDirectorTimeline(const std::string& path, std::vector<DirectorBeat>& ou
                         const std::string v = optStr.substr(eq + 1);
                         if (k == "no_title_card") {
                             outOpts->skipTitleCard = parseBool(v);
+                        } else if (k == "staged_deal") {
+                            outOpts->stagedDeal = parseBool(v);
                         } else if (k == "pan_zoom") {
                             outOpts->hasPanZoom = true;
                             outOpts->panZoom = parseBool(v);
@@ -5619,6 +5710,7 @@ bool loadDirectorTimeline(const std::string& path, std::vector<DirectorBeat>& ou
         else if (fields[1] == "draw_stock") b.action = DirectorAction::DrawStock;
         else if (fields[1] == "hint") b.action = DirectorAction::Hint;
         else if (fields[1] == "hint_move") b.action = DirectorAction::HintMove;
+        else if (fields[1] == "deal_zones") b.action = DirectorAction::DealZones;
         else b.action = DirectorAction::Idle;
 
         b.durationSec = std::max(0.2f, std::stof(fields[2]));
@@ -5634,6 +5726,13 @@ bool loadDirectorTimeline(const std::string& path, std::vector<DirectorBeat>& ou
         if (fields.size() > 12 && !fields[12].empty()) b.ghostPile = std::stoi(fields[12]);
         if (fields.size() > 13) b.hintText = fields[13];
         if (fields.size() > 14 && !fields[14].empty()) b.hintHoldSec = std::stof(fields[14]);
+        if (fields.size() > 15) b.dealZonesSpec = fields[15];
+        if (fields.size() > 16 && !fields[16].empty()) {
+            const std::string& df = fields[16];
+            if (df.find("round_robin") != std::string::npos) b.dealRoundRobin = true;
+            if (df.find("dismiss_deck") != std::string::npos) b.dealDismissDeck = true;
+        }
+        if (fields.size() > 17 && !fields[17].empty()) b.dealSpanSec = std::stof(fields[17]);
         outBeats.push_back(std::move(b));
     }
     return !outBeats.empty();
@@ -7577,7 +7676,7 @@ void TableRenderer::renderBoard(
     static const auto sAnimStart = std::chrono::steady_clock::now();
     const float sAnimTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - sAnimStart).count();
 
-    if (!board.blackboard().zoneHighlights.empty()) {
+    if (!board.blackboard().zoneHighlights.empty() && !board.hasHeldDealCards()) {
         const float pulseVal = 0.78f + 0.22f * std::sin(sAnimTime * 4.2f);
         for (const auto& zhItem : board.blackboard().zoneHighlights) {
             if (zhItem.zoneIdx < 0 || static_cast<size_t>(zhItem.zoneIdx) >= piles.size()) continue;
@@ -7587,6 +7686,7 @@ void TableRenderer::renderBoard(
             float maxX = zp.x + cw;
             float maxY = zp.y + ch;
             for (const auto& c : zp.cards) {
+                if (c.heldForDeal || c.animDelaySec > 0.0f) continue;
                 minX = std::min(minX, c.x);
                 minY = std::min(minY, c.y);
                 maxX = std::max(maxX, c.x + cw);
@@ -9845,6 +9945,10 @@ struct InteractiveContext {
 #endif
 
     AutoPlayController autoPlayController;
+    TtsNarrator ttsNarrator;
+    std::string lastSpokenHintText;
+    std::string lastSpokenHelpText;
+    bool helpSectionReading = false;
     int draggedPile = -1;
     int draggedCardIdx = -1;
     double dragStartMouseX = 0.0;
@@ -12657,7 +12761,11 @@ struct InteractiveContext {
         board.newDeal(seed, def);
         syncBoardLayoutFilterStats(true);
         board.computeLayout(static_cast<float>(width), static_cast<float>(height));
-        board.triggerDealAnimation();
+        if (directorState.active && directorState.opts.stagedDeal) {
+            board.stageDealEmpty();
+        } else {
+            board.triggerDealAnimation();
+        }
         if (!screensaverActive) {
             recordCurrentDealToSeedHistory();
             SettingsManager::instance().settings().lastSeed = seed;
@@ -16960,7 +17068,25 @@ struct InteractiveContext {
                                             ThemePalette hpal = getPalette(board.tableTheme());
                                             magicParticles.spawnZoneBurst(zx, zy, zw, zb, hpal.accentR, hpal.accentG, hpal.accentB);
                                         }
-                                        foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                                        const bool hitRead = (zh.readW > 1.0f &&
+                                            dialogFmx >= zh.readX && dialogFmx <= zh.readX + zh.readW &&
+                                            dialogFmy >= zh.readY && dialogFmy <= zh.readY + zh.readH);
+                                        if (hitRead && !zh.readText.empty()) {
+                                            if (helpSectionReading && (foley.isVoicePlaying() || ttsNarrator.isSynthesizing()) &&
+                                                lastSpokenHelpText == zh.readText) {
+                                                ttsNarrator.stop(&foley);
+                                                lastSpokenHelpText.clear();
+                                                helpSectionReading = false;
+                                            } else {
+                                                lastSpokenHelpText = zh.readText;
+                                                lastSpokenHintText.clear();
+                                                helpSectionReading = true;
+                                                ttsNarrator.speak(foley, zh.readText, 0.85f, 0.92f);
+                                            }
+                                            foley.triggerSound(FoleySound::WoodClick, 0.70f);
+                                        } else {
+                                            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                                        }
                                         break;
                                     }
                                 }
@@ -17909,6 +18035,64 @@ struct InteractiveContext {
         const bool allowAutoRuleNotes = !directorState.active &&
             apRuleCfg.fxEnabled && apRuleCfg.fxRuleNotes;
         autoPlayController.update(dt, board, &foley, allowAutoRuleNotes);
+        // Optional modular Show Me / Tutorial TTS narration (Kanti Tiny, English-only)
+        {
+            const auto& curSettings = SettingsManager::instance().settings();
+            const bool ttsAllowed = TtsNarrator::isAvailable() &&
+                curSettings.voiceHintsEnabled &&
+                !curSettings.muted &&
+                !screensaverActive &&
+                !directorState.active &&
+                I18n::instance().isEnglish() &&
+                autoPlayController.isActive() &&
+                !autoPlayController.isHistoryMode() &&
+                autoPlayController.state() != AutoPlayState::Completed &&
+                autoPlayController.state() != AutoPlayState::Solving &&
+                autoPlayController.state() != AutoPlayState::Failed;
+
+            if (helpSectionReading) {
+                if (!helpOpen || curSettings.muted) {
+                    ttsNarrator.stop(&foley);
+                    lastSpokenHelpText.clear();
+                    helpSectionReading = false;
+                } else if (!ttsNarrator.isSynthesizing() && !foley.isVoicePlaying()) {
+                    helpSectionReading = false;
+                }
+            }
+
+            if (!ttsAllowed) {
+                if (!helpSectionReading && (!lastSpokenHintText.empty() || ttsNarrator.isSynthesizing())) {
+                    ttsNarrator.stop(&foley);
+                    lastSpokenHintText.clear();
+                }
+            } else {
+                std::string captionToSpeak;
+                if (!autoPlayController.nudgeText().empty()) {
+                    captionToSpeak = autoPlayController.nudgeText();
+                } else if (const ReplayNote* rnote = autoPlayController.activeNote();
+                           rnote != nullptr && !rnote->text.empty()) {
+                    captionToSpeak = rnote->text;
+                } else if (allowAutoRuleNotes) {
+                    captionToSpeak = autoPlayController.activeAutoRuleNote();
+                }
+
+                if (captionToSpeak.empty()) {
+                    if (!lastSpokenHintText.empty()) {
+                        lastSpokenHintText.clear();
+                    }
+                } else if (captionToSpeak != lastSpokenHintText) {
+                    helpSectionReading = false;
+                    lastSpokenHelpText.clear();
+                    lastSpokenHintText = captionToSpeak;
+                    ttsNarrator.speak(foley, captionToSpeak, 0.85f, 0.92f);
+                }
+
+                if (autoPlayController.isPlaying() &&
+                    (ttsNarrator.isSynthesizing() || foley.isVoicePlaying())) {
+                    autoPlayController.holdHintWhileSpeaking(dt);
+                }
+            }
+        }
         if (autoPlayController.isAutoFinishMode() &&
             (autoPlayController.state() == AutoPlayState::Completed ||
              autoPlayController.state() == AutoPlayState::Failed)) {
@@ -18846,7 +19030,42 @@ struct InteractiveContext {
                                 activeGhostCards.push_back(cue);
                             }
                         }
+                    } else if (b.action == DirectorAction::DealZones) {
+                        directorState.highlightZone = (b.targetZone >= 0) ? b.targetZone : -1;
+                        if (autoPlayController.isPlaying()) autoPlayController.pause();
+                        std::vector<int> zones;
+                        const int totalPiles = static_cast<int>(board.piles().size());
+                        if (b.dealZonesSpec.empty() || b.dealZonesSpec == "all") {
+                            zones.reserve(static_cast<size_t>(totalPiles));
+                            for (int zi = 0; zi < totalPiles; ++zi) zones.push_back(zi);
+                        } else {
+                            size_t zpos = 0;
+                            while (zpos <= b.dealZonesSpec.size()) {
+                                size_t comma = b.dealZonesSpec.find(',', zpos);
+                                std::string tok = (comma == std::string::npos)
+                                    ? b.dealZonesSpec.substr(zpos)
+                                    : b.dealZonesSpec.substr(zpos, comma - zpos);
+                                zpos = (comma == std::string::npos) ? (b.dealZonesSpec.size() + 1) : (comma + 1);
+                                if (tok.empty()) continue;
+                                size_t dash = tok.find('-');
+                                if (dash != std::string::npos && dash > 0 && dash + 1 < tok.size()) {
+                                    const int a = std::stoi(tok.substr(0, dash));
+                                    const int c = std::stoi(tok.substr(dash + 1));
+                                    const int step = (a <= c) ? 1 : -1;
+                                    for (int zi = a; zi != c + step; zi += step) {
+                                        if (zi >= 0 && zi < totalPiles) zones.push_back(zi);
+                                    }
+                                } else {
+                                    const int zi = std::stoi(tok);
+                                    if (zi >= 0 && zi < totalPiles) zones.push_back(zi);
+                                }
+                            }
+                        }
+                        const float autoSpan = std::clamp(b.durationSec - 0.65f, 0.35f, std::max(0.35f, b.durationSec * 0.80f));
+                        const float spanSec = (b.dealSpanSec > 0.0f) ? b.dealSpanSec : autoSpan;
+                        board.releaseDealZones(zones, spanSec, b.dealRoundRobin, true, b.dealDismissDeck);
                     } else if (b.action == DirectorAction::PlayMoves) {
+                        if (board.hasHeldDealCards()) board.releaseAllHeldDealCards(false);
                         directorState.highlightZone = -1;
                         if (!autoPlayController.isActive()) {
                             autoPlayController.startDemo(board);
@@ -18858,12 +19077,14 @@ struct InteractiveContext {
                         directorState.highlightZone = -1;
                         if (autoPlayController.isPlaying()) autoPlayController.pause();
                     } else if (b.action == DirectorAction::FinishGame) {
+                        if (board.hasHeldDealCards()) board.releaseAllHeldDealCards(false);
                         directorState.highlightZone = -1;
                         autoPlayController.start(board);
                         autoPlayController.setSpeed(AutoPlaySpeed::Hyper);
                         autoPlayController.play();
                     } else if (b.action == DirectorAction::HintMove ||
                                (b.action == DirectorAction::ExplicitMove && !b.hintText.empty())) {
+                        if (board.hasHeldDealCards()) board.releaseAllHeldDealCards(false);
                         directorState.highlightZone = -1;
                         if (autoPlayController.isPlaying()) autoPlayController.pause();
                         const float defaultHold = std::max(0.35f, b.durationSec - 0.45f);
@@ -18905,6 +19126,7 @@ struct InteractiveContext {
                             }
                         }
                     } else if (b.action == DirectorAction::ExplicitMove) {
+                        if (board.hasHeldDealCards()) board.releaseAllHeldDealCards(false);
                         directorState.highlightZone = -1;
                         if (autoPlayController.isPlaying()) autoPlayController.pause();
                         if (b.fromPile >= 0 && b.toPile >= 0) {
@@ -18931,6 +19153,7 @@ struct InteractiveContext {
                             }
                         }
                     } else if (b.action == DirectorAction::DrawStock) {
+                        if (board.hasHeldDealCards()) board.releaseAllHeldDealCards(false);
                         directorState.highlightZone = -1;
                         if (autoPlayController.isPlaying()) autoPlayController.pause();
                         directorState.moveFocusFrom = 0;
@@ -19955,6 +20178,9 @@ int TableRenderer::runInteractiveWindow(
             ctx.directorState.active = true;
             ctx.directorState.beatIdx = 0;
             ctx.directorState.beatTimer = -1.0f; // Triggers startBeat(0) on first frame
+            if (ctx.directorState.opts.stagedDeal) {
+                ctx.board.stageDealEmpty();
+            }
             std::cout << "[SolEngine Director] Loaded " << ctx.directorState.beats.size()
                       << " beat(s) from " << directorOptions.timelinePath << "\n";
         } else {

@@ -116,6 +116,14 @@ public:
     // Canonical rule-explanation text for an auto-play move (shared by controller and renderer)
     [[nodiscard]] static std::string buildAutoRuleNote(const SolitaireBoard& board, const SolverMove& mv);
 
+    // Outline any board sections (Tableau, Stock, Waste, Foundation, FreeCell, or custom doc zones)
+    // referenced by name in a Show Me / walkthrough hint.
+    static void appendReferencedZoneHighlights(
+        const SolitaireBoard& board,
+        std::string_view text,
+        std::vector<ReplayHighlight>& out
+    );
+
     // Director-driven rule hint overlay synchronized to external TTS beat duration
     void setDirectorRuleHint(const std::string& text, float holdDurationSec, const SolverMove* moveOverride = nullptr);
     void clearDirectorRuleHint() noexcept;
@@ -214,6 +222,18 @@ public:
         float p = hintHoldElapsed_ / hintHoldDuration_;
         return (p < 0.0f) ? 0.0f : ((p > 1.0f) ? 1.0f : p);
     }
+    // Keep the current Show Me hint hold open while optional TTS narration is speaking.
+    void holdHintWhileSpeaking(float dt) noexcept {
+        if (hintHoldDuration_ > 0.001f && hintHoldElapsed_ < hintHoldDuration_) {
+            hintHoldSpeechExtra_ += dt;
+            if (hintHoldSpeechExtra_ <= 12.0f) {
+                hintHoldElapsed_ = std::max(0.0f, hintHoldElapsed_ - dt);
+                if (hintHoldElapsed_ > hintHoldDuration_ * 0.92f) {
+                    hintHoldElapsed_ = hintHoldDuration_ * 0.92f;
+                }
+            }
+        }
+    }
     [[nodiscard]] bool showMoveTrails() const noexcept { return showMoveTrails_; }
     void setShowMoveTrails(bool show) noexcept { showMoveTrails_ = show; }
     [[nodiscard]] const char* speedLabel() const noexcept;
@@ -272,6 +292,7 @@ private:
     float activeRuleNoteAge_{0.0f};
     float hintHoldDuration_{0.0f};
     float hintHoldElapsed_{0.0f};
+    float hintHoldSpeechExtra_{0.0f};
     bool directorHintActive_{false};
     bool directorHintHasMove_{false};
     SolverMove directorHintMove_{};

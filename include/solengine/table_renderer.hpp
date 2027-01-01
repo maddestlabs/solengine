@@ -133,7 +133,8 @@ enum class DirectorAction : uint8_t {
     ExplicitMove = 5,
     DrawStock = 6,
     Hint = 7,
-    HintMove = 8
+    HintMove = 8,
+    DealZones = 9
 };
 
 struct GhostCardCue {
@@ -161,6 +162,10 @@ struct DirectorBeat {
     int ghostPile{-1};
     std::string hintText;
     float hintHoldSec{-1.0f};
+    std::string dealZonesSpec;
+    bool dealRoundRobin{false};
+    bool dealDismissDeck{false};
+    float dealSpanSec{-1.0f};
 };
 
 struct DirectorOptions {

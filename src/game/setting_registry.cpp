@@ -39,6 +39,7 @@ enum SId : uint16_t {
     S_Music,
     S_MusicVolume,
     S_MusicPlayMode,
+    S_VoiceHints,
 
     S_DeckId,
     S_CardBack,
@@ -405,6 +406,10 @@ constexpr SettingDescriptor kDescriptors[] = {
      "Music Play Mode", "Loop playlist, shuffle playlist, or repeat current track", "audio music loop shuffle repeat playlist",
      SettingCategory::Audio, CommandCategory::Settings, SettingType::Enum, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
      0, 2, 1, false, "", OPT_ARR(kOptMusicPlayMode)},
+    {S_VoiceHints, "audio.voice_hints", "voice_hints tts narration voice",
+     "Show Me Voice Narration", "Speak Show Me walkthrough hints aloud offline (English)", "audio tts voice narration speech show me hints accessibility",
+     SettingCategory::Audio, CommandCategory::Settings, SettingType::Bool, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
+     0, 1, 1, false, "", NO_OPTS},
 
     // --- DECK & CARDS ---
     {S_DeckId, "deck.id", "deck deck_slug",
@@ -765,6 +770,7 @@ SettingValue readField(uint16_t id, const AppSettings& s) {
         case S_Music:               return SettingValue(s.musicId);
         case S_MusicVolume:         return SettingValue(s.musicVolume);
         case S_MusicPlayMode:       return SettingValue(static_cast<int>(s.musicPlayMode));
+        case S_VoiceHints:          return SettingValue(s.voiceHintsEnabled);
         case S_DeckId:              return SettingValue(s.deckSlug);
         case S_CardBack:            return SettingValue(s.cardBackId);
         case S_AnimateCardBacks:    return SettingValue(s.animateCardBacks);
@@ -879,6 +885,7 @@ bool writeField(uint16_t id, AppSettings& s, const SettingValue& v) {
         case S_Music:               s.musicId = v.asString().empty() ? "off" : v.asString(); return true;
         case S_MusicVolume:         s.musicVolume = std::clamp(v.asFloat(), 0.0f, 1.0f); return true;
         case S_MusicPlayMode:       s.musicPlayMode = static_cast<MusicPlayMode>(std::clamp<int>(static_cast<int>(v.asInt()), 0, 2)); return true;
+        case S_VoiceHints:          s.voiceHintsEnabled = v.asBool(); return true;
         case S_DeckId: {
             std::string slug = v.asString();
             if (slug.empty()) return false;

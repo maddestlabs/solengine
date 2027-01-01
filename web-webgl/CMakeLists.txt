@@ -19,8 +19,15 @@ get_filename_component(SOLENGINE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 add_compile_options(-Wall -Wextra -O3 -fwasm-exceptions -flto)
 add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 
+option(SOLENGINE_ENABLE_TTS "Bundle Kanti Tiny offline TTS (~254 KB) for opt-in Show Me hint narration" ON)
+
 # 0. Bundled libxmp-lite 4.7.4 Tracker Music Player (.mod, .xm, .it, .s3m)
 add_subdirectory(${SOLENGINE_ROOT}/third_party/libxmp-lite ${CMAKE_BINARY_DIR}/libxmp-lite EXCLUDE_FROM_ALL)
+
+# 0b. Optional Bundled Kanti Tiny Offline TTS (Apache-2.0, ~254 KB, pure C99)
+if(SOLENGINE_ENABLE_TTS AND EXISTS "${SOLENGINE_ROOT}/third_party/kanti-tts/CMakeLists.txt")
+    add_subdirectory(${SOLENGINE_ROOT}/third_party/kanti-tts ${CMAKE_BINARY_DIR}/kanti-tts EXCLUDE_FROM_ALL)
+endif()
 
 # Shared source lists (single source of truth with root CMakeLists.txt)
 set(SOLENGINE_SRC_ROOT "${SOLENGINE_ROOT}")
@@ -47,6 +54,10 @@ target_include_directories(solengine_core PUBLIC
 )
 target_compile_definitions(solengine_core PUBLIC EATS_ENABLE_WEBGL2)
 target_link_libraries(solengine_core PUBLIC eats_script xmp_lite_static)
+if(SOLENGINE_ENABLE_TTS AND TARGET kanti_tts_static)
+    target_link_libraries(solengine_core PRIVATE kanti_tts_static)
+    target_compile_definitions(solengine_core PUBLIC SOLENGINE_ENABLE_TTS=1)
+endif()
 
 # 3. EatsTextures Procedural Synthesis Core
 add_library(eats_proctex_core STATIC ${SOLENGINE_PROCTEX_SOURCES})

@@ -213,6 +213,7 @@ private:
     float musicModeBtnX_{0.0f}, musicModeBtnY_{0.0f}, musicModeBtnW_{0.0f}, musicModeBtnH_{0.0f};
     float musicPlaylistsBtnX_{0.0f}, musicPlaylistsBtnY_{0.0f}, musicPlaylistsBtnW_{0.0f}, musicPlaylistsBtnH_{0.0f};
     float musicTracksBtnX_{0.0f}, musicTracksBtnY_{0.0f}, musicTracksBtnW_{0.0f}, musicTracksBtnH_{0.0f};
+    float voiceHintsBtnX_{0.0f}, voiceHintsBtnY_{0.0f}, voiceHintsBtnW_{0.0f}, voiceHintsBtnH_{0.0f};
     float devTrackX_{0.0f};
     float devTrackY_{0.0f};
     float devTrackW_{280.0f};

@@ -2422,30 +2422,59 @@ bool AudioFoleyEngine::playVoiceWav(const std::string& wavPath, float gain) {
     voiceWavCursor_ = 0;
     voiceWavGain_ = std::clamp(gain, 0.0f, 2.0f);
     voiceWavPlaying_ = true;
+    voiceWavActive_.store(true, std::memory_order_release);
+    return true;
+}
+
+bool AudioFoleyEngine::playVoicePcm(std::vector<float> stereoInterleaved48k, float gain) {
+    if (stereoInterleaved48k.size() < 2) return false;
+    if ((stereoInterleaved48k.size() & 1u) != 0u) {
+        stereoInterleaved48k.pop_back();
+    }
+    std::lock_guard<std::mutex> lk(voiceWavMutex_);
+    voiceWavStereo_ = std::move(stereoInterleaved48k);
+    voiceWavCursor_ = 0;
+    voiceWavGain_ = std::clamp(gain, 0.0f, 2.0f);
+    voiceWavPlaying_ = true;
+    voiceWavActive_.store(true, std::memory_order_release);
     return true;
 }
 
 void AudioFoleyEngine::stopVoiceWav() {
     std::lock_guard<std::mutex> lk(voiceWavMutex_);
     voiceWavPlaying_ = false;
+    voiceWavActive_.store(false, std::memory_order_release);
     voiceWavCursor_ = 0;
 }
 
 void AudioFoleyEngine::mixVoiceWav(float* outInterleavedStereo, uint32_t frameCount) noexcept {
     std::unique_lock<std::mutex> lk(voiceWavMutex_, std::try_to_lock);
-    if (!lk.owns_lock() || !voiceWavPlaying_ || voiceWavStereo_.empty()) return;
+    const bool hasVoice = lk.owns_lock() && voiceWavPlaying_ && !voiceWavStereo_.empty();
+    if (!hasVoice && voiceDuckEnv_ <= 0.0005f) return;
 
-    const size_t totalFrames = voiceWavStereo_.size() / 2;
+    const size_t totalFrames = hasVoice ? (voiceWavStereo_.size() / 2) : 0;
     for (uint32_t f = 0; f < frameCount; ++f) {
-        if (voiceWavCursor_ >= totalFrames) {
-            voiceWavPlaying_ = false;
-            break;
+        float l = 0.0f;
+        float r = 0.0f;
+        bool activeNow = false;
+        if (hasVoice && voiceWavPlaying_) {
+            if (voiceWavCursor_ >= totalFrames) {
+                voiceWavPlaying_ = false;
+                voiceWavActive_.store(false, std::memory_order_release);
+            } else {
+                l = voiceWavStereo_[voiceWavCursor_ * 2 + 0] * voiceWavGain_;
+                r = voiceWavStereo_[voiceWavCursor_ * 2 + 1] * voiceWavGain_;
+                ++voiceWavCursor_;
+                activeNow = true;
+            }
         }
-        const float l = voiceWavStereo_[voiceWavCursor_ * 2 + 0] * voiceWavGain_;
-        const float r = voiceWavStereo_[voiceWavCursor_ * 2 + 1] * voiceWavGain_;
-        outInterleavedStereo[f * 2 + 0] = std::clamp(outInterleavedStereo[f * 2 + 0] + l, -0.96f, 0.96f);
-        outInterleavedStereo[f * 2 + 1] = std::clamp(outInterleavedStereo[f * 2 + 1] + r, -0.96f, 0.96f);
-        ++voiceWavCursor_;
+        // Smooth gentle bed ducking (~-2.8 dB) while narration speaks
+        const float targetDuck = activeNow ? 1.0f : 0.0f;
+        const float coeff = activeNow ? 0.0025f : 0.0006f;
+        voiceDuckEnv_ += (targetDuck - voiceDuckEnv_) * coeff;
+        const float bedGain = 1.0f - 0.28f * voiceDuckEnv_;
+        outInterleavedStereo[f * 2 + 0] = std::clamp(outInterleavedStereo[f * 2 + 0] * bedGain + l, -0.96f, 0.96f);
+        outInterleavedStereo[f * 2 + 1] = std::clamp(outInterleavedStereo[f * 2 + 1] * bedGain + r, -0.96f, 0.96f);
     }
 }
 
